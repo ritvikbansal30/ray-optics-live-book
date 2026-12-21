@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ray Optics on the Bench</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c2026; --panel:#23282f; --line:#363d47; --ink:#e3e7ec; --dim:#9aa5b1;
+  --ray:#ffcc4d; --img:#4fd1b5; --obj:#f2f2f2; --bad:#ff7a6b; --good:#7bd88f; --btn:#2e3540;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:17px;line-height:1.6}
+a{color:var(--img)}
+.mono{font-family:"JetBrains Mono",monospace}
+#app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--line);padding:28px 18px;position:sticky;top:0;height:100vh;overflow:auto;background:#191c21}
+nav h1{font-size:20px;margin:0 0 4px;letter-spacing:.2px}
+nav p.sub{color:var(--dim);font-size:14px;margin:0 0 22px}
+nav button.topic{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:9px 10px;border-radius:6px;cursor:pointer}
+nav button.topic:hover{background:#262b33}
+nav button.topic.on{background:#2c323b;font-weight:700}
+nav button.topic small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+nav .bar{height:4px;background:#2b3038;border-radius:2px;margin-top:5px}
+nav .bar i{display:block;height:4px;background:var(--img);border-radius:2px}
+main{padding:36px 48px 80px;max-width:1120px}
+section.topic{display:none}
+section.topic.on{display:block}
+h2{font-size:32px;margin:0 0 6px}
+h3{font-size:21px;margin:34px 0 8px}
+p{margin:10px 0}
+.lede{color:var(--dim);font-size:18px;max-width:760px}
+.deriv{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 20px;margin:14px 0}
+.deriv ol{margin:6px 0;padding-left:22px}
+.deriv li{margin:6px 0}
+.deriv .t{font-weight:700}
+figure{display:grid;grid-template-columns:300px 1fr;gap:20px;margin:22px 0;align-items:start}
+figure img{width:300px;max-height:300px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+figure figcaption{font-size:16px}
+figure figcaption b{display:block;margin-bottom:4px}
+figure .lic{color:var(--dim);font-size:12.5px;margin-top:6px}
+.bench{border:1px solid var(--line);border-radius:10px;background:#15181c;margin:20px 0;overflow:hidden}
+.bench .head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:#1a1e23}
+.bench .head span{color:var(--dim);font-size:14px}
+.bench canvas{display:block;width:100%;height:380px;cursor:default;touch-action:none}
+.bench .ctl{display:grid;grid-template-columns:1fr 330px;gap:0;border-top:1px solid var(--line)}
+.bench .sliders{padding:12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px}
+.bench .sl{font-size:14px}
+.bench .sl label{display:flex;justify-content:space-between;color:var(--dim)}
+.bench .sl label b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:400}
+.bench input[type=range]{width:100%;accent-color:var(--ray)}
+.bench select{background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 6px;font:inherit;font-size:14px}
+.bench .read{border-left:1px solid var(--line);padding:12px 16px;font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.55;background:#181b20}
+.bench .read table{border-collapse:collapse;width:100%}
+.bench .read td{padding:1px 4px}
+.bench .read td:last-child{text-align:right}
+.bench .read .nat{color:var(--img);font-family:"Atkinson Hyperlegible";font-size:14px;margin-top:6px}
+.prob{border-top:1px solid var(--line);padding:16px 0 12px}
+.prob .q{margin:0 0 8px}
+.prob .tag{font-size:13px;color:var(--dim);margin-right:8px}
+.prob .tag.adv{color:var(--ray)}
+.prob .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prob input[type=text]{background:#14171b;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:7px 10px;width:140px;font-family:"JetBrains Mono",monospace;font-size:15px}
+button.b{background:var(--btn);color:var(--ink);border:1px solid #46505d;border-radius:6px;padding:7px 14px;font:inherit;font-size:15px;cursor:pointer}
+button.b:hover{background:#38414d}
+button.go{background:var(--ray);color:#1a1a1a;border-color:var(--ray);font-weight:700}
+button.go:hover{background:#ffd76e}
+.fb{font-size:15px}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.prob.done .q::after{content:"  solved";color:var(--good);font-size:13px}
+details{margin-top:8px}
+details summary{cursor:pointer;color:var(--dim);font-size:15px}
+details .sol{background:var(--panel);border-radius:8px;padding:10px 16px;margin-top:6px;border:1px solid var(--line)}
+.unit{color:var(--dim);font-size:14px}
+.pager{display:flex;justify-content:space-between;margin-top:44px;border-top:1px solid var(--line);padding-top:20px}
+#intro{max-width:720px;padding-top:60px}
+#intro h2{font-size:40px;line-height:1.2}
+#intro p{font-size:19px;color:#c6ccd3}
+.katex{font-size:1.06em}
+.subh{font-size:17px;color:var(--dim);margin:26px 0 0}
+.hsbox{position:relative;width:300px;height:300px}
+.hsbox img{display:block}
+.hsbox canvas{position:absolute;left:0;top:0;width:300px;height:300px;pointer-events:none}
+.hsdot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid var(--ray);background:rgba(21,24,28,.75);cursor:pointer;padding:0;color:var(--ray);font:700 12px "Atkinson Hyperlegible",sans-serif}
+.hsdot.on{background:var(--ray);color:#1a1a1a}
+.hsnote{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:15px}
+.hsnote button{margin-top:6px}
+#stout{white-space:pre-wrap;font-family:"JetBrains Mono",monospace;font-size:13px}
+.tut canvas{height:auto!important;aspect-ratio:900/330;cursor:pointer}
+.tutfoot{padding:12px 16px;border-top:1px solid var(--line)}
+.tutfoot .say{margin:0 0 10px;min-height:3.2em}
+.tutfoot .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.b:disabled{opacity:.4;cursor:default}
+
+/* ===== premium dark optics lab ===== */
+:root{--bg:#0b0e13;--panel:#11161d;--line:#1f2731;--ink:#e8edf2;--dim:#8793a1;--btn:#18202a;--glow:0 0 0 1px rgba(255,204,77,.25),0 0 24px rgba(255,204,77,.12)}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(79,209,181,.07),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(255,204,77,.05),transparent 60%),var(--bg)}
+h1,h2,h3,nav h1,.bench .head b{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.01em}
+#app{grid-template-columns:290px 1fr}
+nav{background:linear-gradient(180deg,#0e1218,#0a0d12);border-right:1px solid var(--line);padding:26px 16px}
+nav h1{font-size:22px;font-weight:700;background:linear-gradient(90deg,#ffe08a,var(--ray) 40%,var(--img));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav p.sub{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:#6c7886}
+nav button.topic{position:relative;padding:10px 10px 10px 74px;margin:0 0 8px;border:1px solid transparent;border-radius:12px;min-height:72px;font-family:"Space Grotesk";font-weight:600;font-size:15px;line-height:1.3;background:#10151c}
+nav button.topic::before{content:"";position:absolute;left:8px;top:8px;width:56px;height:56px;border-radius:9px;background:#1a222c center/cover no-repeat;filter:saturate(.9) brightness(.85)}
+nav #toc button.topic:nth-child(1)::before{background-image:url(img/mirage.jpg)}
+nav #toc button.topic:nth-child(2)::before{background-image:url(img/pencil.jpg)}
+nav #toc button.topic:nth-child(3)::before{background-image:url(img/prism.jpg)}
+nav #toc button.topic:nth-child(4)::before{background-image:url(img/lens.jpg)}
+nav #toc button.topic:nth-child(5)::before{background-image:url(img/fibre.jpg)}
+nav #toc button.topic:nth-child(6)::before{background-image:url(img/lens.jpg);background-position:30% 70%}
+nav button.topic:hover{background:#151c25;border-color:#26303c}
+nav button.topic.on{background:linear-gradient(135deg,#1b1a10,#12171e);border-color:rgba(255,204,77,.45);box-shadow:var(--glow)}
+nav button.topic.on::before{filter:none;box-shadow:0 0 0 2px var(--ray)}
+nav button.topic small{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#7d8996;margin-top:3px}
+nav .bar{height:3px;background:#1d252f}
+nav .bar i{height:3px;background:linear-gradient(90deg,var(--img),var(--ray));box-shadow:0 0 8px rgba(79,209,181,.6)}
+main{padding:34px 52px 80px;max-width:1180px}
+h2{font-size:38px;font-weight:700;line-height:1.15;margin-bottom:10px}
+h3{font-size:22px;font-weight:600;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ray);box-shadow:0 0 10px var(--ray)}
+.lede{font-size:19px;color:#a8b3bf;border-left:2px solid var(--img);padding-left:14px}
+.deriv{background:linear-gradient(180deg,#121820,#0f141a);border-color:var(--line);border-radius:14px}
+.deriv .t{font-family:"Space Grotesk";color:var(--img);text-transform:uppercase;font-size:13px;letter-spacing:.12em}
+figure{background:#0f141a;border:1px solid var(--line);border-radius:16px;padding:14px;grid-template-columns:320px 1fr}
+figure img{width:320px;border-radius:10px;border:0}
+figure figcaption b{font-family:"Space Grotesk";font-size:18px;color:#fff}
+.bench{border:1px solid #1f2a35;border-radius:18px;background:#090c10;box-shadow:0 30px 60px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,204,77,.06),0 0 60px -20px rgba(255,204,77,.12);margin:26px 0}
+.bench .head{background:linear-gradient(90deg,#0f141a,#0c1015);padding:12px 18px;border-color:#18202a}
+.bench .head span{font-family:"JetBrains Mono";font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#6f7c8a}
+.bench canvas{height:440px}
+.bench .ctl{grid-template-columns:1fr 360px;border-color:#18202a;background:#0c1015}
+.bench .sliders{padding:16px 20px;gap:12px 26px}
+.bench .sl label{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.bench .sl label b{color:var(--ray);font-size:14px}
+.bench input[type=range]{accent-color:var(--ray);height:4px}
+.bench .read{background:linear-gradient(180deg,#0f141b,#0b0f14);border-color:#18202a;padding:16px 20px}
+.bench .read td{padding:3px 4px;border-bottom:1px solid #161d26;color:#8a96a4;font-size:12.5px}
+.bench .read td:last-child{color:#fff;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.bench .read tr:first-child td:last-child{color:var(--ray);font-size:26px;text-shadow:0 0 14px rgba(255,204,77,.35)}
+.bench .read .nat{color:var(--img);border:1px solid rgba(79,209,181,.3);background:rgba(79,209,181,.07);border-radius:8px;padding:6px 10px;margin-top:10px}
+.prob{background:#0f141a;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.prob .tag{font-family:"JetBrains Mono";text-transform:uppercase;font-size:11px;letter-spacing:.08em;border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+.prob .tag.adv{border-color:rgba(255,204,77,.4)}
+.prob input[type=text]{background:#090c10;border-radius:8px}
+button.b{background:var(--btn);border:1px solid #2a3542;border-radius:9px;font-family:"Space Grotesk";font-weight:600}
+button.b:hover{background:#202a36;border-color:#3a4756}
+button.go{background:var(--ray);color:#141414;border-color:var(--ray);box-shadow:0 0 22px rgba(255,204,77,.35)}
+details .sol{background:#0c1116;border-radius:12px}
+.pager{border-color:var(--line)}
+#intro{max-width:none;padding:0;margin:-34px -52px 0;min-height:calc(100vh - 0px);display:none;position:relative;overflow:hidden;
+  background:linear-gradient(90deg,rgba(9,12,16,.97) 0%,rgba(9,12,16,.85) 42%,rgba(9,12,16,.2) 100%),linear-gradient(0deg,#0b0e13 0%,transparent 35%),url(img/prism.jpg) right center/cover no-repeat}
+#intro.on{display:flex;flex-direction:column;justify-content:center;padding:80px 64px}
+#intro>*{max-width:620px;position:relative}
+#intro h2{font-size:68px;line-height:1.02;font-weight:700;letter-spacing:-.03em;background:linear-gradient(90deg,#fff 30%,var(--ray) 75%,var(--img));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:24px}
+#intro p{font-size:19px;color:#b9c3cd}
+#intro::after{content:"";position:absolute;left:0;right:0;bottom:70px;height:2px;background:linear-gradient(90deg,transparent,rgba(255,204,77,.9) 40%,rgba(79,209,181,.9) 80%,transparent);box-shadow:0 0 18px rgba(255,204,77,.6);opacity:.55}
+#intro .go{font-size:17px;padding:12px 26px}
+.hsnote{background:#0f141a;border-radius:12px}
+.tutfoot{background:#0c1015;border-color:#18202a}
+</style>
+</head>
+<body>
+<div id="app">
+<nav>
+  <h1>Ray Optics on the Bench</h1>
+  <p class="sub">Move things. Watch the image. Then prove it.</p>
+  <div id="toc"></div>
+</nav>
+<main>
+
+<section class="topic on" id="intro" data-intro="1">
+  <h2>Ray Optics on the Bench</h2>
+  <p>Every topic here has an optical bench beside it. You drag the object and the mirror or lens, change focal length or refractive index, and the rays and the image follow you at once, with every distance printed in the Cartesian sign convention.</p>
+  <p>Some problems are answered with a number. Others are answered by arranging the bench, and the page reads what you built. Your progress stays in this browser.</p>
+  <p><button class="b go" id="startBtn">Begin with mirrors</button></p>
+</section>
+
+<!-- ======================= TOPIC 1 ======================= -->
+<section class="topic" data-title="Reflection and mirrors" data-short="Plane and spherical mirrors">
+<h2>Reflection and mirrors</h2>
+<p class="lede">A mirror turns every ray by the same rule. The mirror equation is nothing but that rule applied to two convenient rays.</p>
+
+<h3>Sign convention</h3>
+<p>Distances are measured from the pole. The direction in which the incident light travels is positive; heights above the axis are positive. Light comes from the left, so a real object has \(u<0\). For a concave mirror \(f<0\); for a convex mirror \(f>0\). A real image formed by a mirror lies in front of it, so it has \(v<0\).</p>
+
+<h3>Plane mirror</h3>
+<p>The angle of incidence equals the angle of reflection, and the incident ray, the normal and the reflected ray lie in one plane. A plane mirror forms a virtual, erect image as far behind as the object is in front: \(v=-u\), \(m=+1\). Two mirrors inclined at \(\theta\) form \(n=\frac{360^\circ}{\theta}-1\) images when \(360^\circ/\theta\) is even.</p>
+
+<h3>The mirror equation</h3>
+<div class="deriv">
+<p class="t">Derivation (paraxial rays)</p>
+<ol>
+<li>A ray from the tip of the object, of height \(h\), striking the pole reflects symmetrically about the axis. Similar triangles give the image height \(h'\): \(\dfrac{h'}{h}=-\dfrac{v}{u}\).</li>
+<li>A ray from the tip parallel to the axis meets the mirror at height \(h\) (the mirror is nearly flat close to the axis) and reflects through \(F\) at \(x=f\). Its line is \(y=h\left(1-\dfrac{x}{f}\right)\), so at the image, \(x=v\): \(\dfrac{h'}{h}=1-\dfrac{v}{f}\).</li>
+<li>Equate the two: \(-\dfrac{v}{u}=1-\dfrac{v}{f}\). Divide by \(v\):
+\[\frac1v+\frac1u=\frac1f,\qquad m=-\frac{v}{u}.\]</li>
+<li>The normal at any point passes through \(C\). A ray parallel to the axis at angle of incidence \(\theta\) crosses the axis at \(CF=\dfrac{R}{2\cos\theta}\approx\dfrac R2\), so \(f=\dfrac R2\) for paraxial rays.</li>
+</ol>
+</div>
+<div class="deriv">
+<p class="t">Speed of the image along the axis</p>
+<p>Differentiate \(\frac1v+\frac1u=\frac1f\) in time with \(f\) fixed: \(-\frac{1}{v^2}\frac{dv}{dt}-\frac{1}{u^2}\frac{du}{dt}=0\), so
+\[\frac{dv}{dt}=-\frac{v^2}{u^2}\frac{du}{dt}=-m^2\frac{du}{dt}\]
+with both velocities measured relative to the mirror. If the mirror moves too, work in its frame and add its velocity back at the end.</p>
+</div>
+
+<p>Try it below. Drag the white arrow (the object) or the mirror. Watch the image cross from real to virtual as the object passes the focus.</p>
+<div class="bench" id="b1"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="m1"><p class="q">With a concave mirror of focal length 15 cm, form a real, inverted image exactly twice the size of the object.</p></div>
+<div class="prob" data-task="m2"><p class="q">With the same concave mirror (15 cm), make an erect, virtual image three times the object's size. This is what a shaving mirror does.</p></div>
+<div class="prob" data-task="m3"><p class="q">Switch to a convex mirror of focal length 20 cm and place the object so the image is erect and half the object's size.</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="-60" data-tol="0.5">
+<p class="q">An object is 30 cm in front of a concave mirror of focal length 20 cm. Find \(v\) with its sign.</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(u=-30,\ f=-20\): \(\frac1v=\frac1f-\frac1u=-\frac1{20}+\frac1{30}=-\frac1{60}\), so \(v=-60\) cm. The image is real, in front of the mirror, with \(m=-2\).</div></details>
+</div>
+<div class="prob" data-ans="0.5" data-tol="0.01">
+<p class="q">An object is placed 20 cm in front of a convex mirror of radius of curvature 40 cm. Find the magnification.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(f=+20,\ u=-20\): \(\frac1v=\frac1{20}+\frac1{20}\), \(v=+10\) cm. \(m=-\frac vu=-\frac{10}{-20}=+0.5\): erect, diminished, virtual.</div></details>
+</div>
+<div class="prob" data-ans="5" data-tol="0.01">
+<p class="q">Two plane mirrors are inclined at 60°. How many images of a point object between them are formed?</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(360^\circ/60^\circ=6\), which is even, so \(n=6-1=5\) for any position of the object.</div></details>
+</div>
+<div class="prob" data-ans="3" data-tol="0.05">
+<p class="q"><span class="tag adv">JEE Advanced 2022</span>An object and a concave mirror of focal length 10 cm both move along the axis at constant speeds. The object moves towards the mirror at 15 cm/s in the lab. When they are 30 cm apart, the mirror's speed is such that the real image is momentarily at rest in the lab. Find the mirror's speed.</p>
+<div class="row"><input type="text"><span class="unit">cm/s</span></div>
+<details><summary>Show working</summary><div class="sol">In the mirror's frame, \(u=-30,\ f=-10\) gives \(v=-15\), so \(m^2=\frac14\). Take the axis positive towards the mirror and let the mirror's lab velocity be \(V_m\). The object's velocity relative to the mirror is \(15-V_m\), and the image's relative velocity is \(-\frac14(15-V_m)\). The image is at rest in the lab:
+\[V_m-\tfrac14(15-V_m)=0\ \Rightarrow\ \tfrac54V_m=3.75\ \Rightarrow\ V_m=3\ \text{cm/s}.\]</div></details>
+</div>
+<h3>Build it step by step</h3>
+<p>Watch the trick built one piece at a time. Click the figure or press Next step.</p>
+<div class="tut" data-tut="mturn"></div>
+<div class="pager"></div>
+</section>
+
+<!-- ======================= TOPIC 2 ======================= -->
+<section class="topic" data-title="Refraction and total internal reflection" data-short="Snell's law, apparent depth, TIR">
+<h2>Refraction and total internal reflection</h2>
+<p class="lede">Light slows down in matter. The change of speed at a boundary is what bends the ray, and past a certain angle the ray cannot leave at all.</p>
+
+<h3>Snell's law</h3>
+<p>The refractive index is \(n=c/v\). At a boundary, \(n_1\sin i=n_2\sin r\), with the incident ray, refracted ray and normal in one plane. Going into a denser medium the ray bends towards the normal. The frequency stays the same and the wavelength shrinks to \(\lambda/n\).</p>
+
+<div class="deriv">
+<p class="t">Apparent depth</p>
+<ol>
+<li>An object sits at real depth \(d\) in a medium of index \(n\); you look from air almost straight down.</li>
+<li>A ray leaves the object at a small angle \(r\) to the normal, meets the surface a distance \(x\) away and bends to \(i\) in air: \(n\sin r=\sin i\).</li>
+<li>The eye traces it back to depth \(d'\) with \(x=d\tan r=d'\tan i\). For near-normal viewing, \(\tan\approx\sin\), so
+\[d'=\frac{d}{n},\qquad \text{shift}=d\left(1-\frac1n\right).\]</li>
+</ol>
+</div>
+
+<figure>
+<img src="img/pencil.jpg" alt="A pencil standing in a glass of water looks broken at the water surface">
+<figcaption><b>Why does the pencil look broken?</b>Recall apparent depth. Rays from the part under water bend away from the normal as they leave, so your eye traces them back to points that are higher, at \(d/n\). The submerged part appears lifted and shifted, so the pencil seems to snap at the surface.
+<div class="lic">Photo: "Pencil in glass of water showing refraction", Wikimedia Commons, CC BY-SA 3.0.</div></figcaption>
+</figure>
+
+<h3>Total internal reflection</h3>
+<div class="deriv">
+<p class="t">Critical angle and the acceptance cone of a fibre</p>
+<ol>
+<li>Going from denser \(n_1\) to rarer \(n_2\), \(r>i\). The refracted ray grazes the surface (\(r=90^\circ\)) when \(\sin C=\dfrac{n_2}{n_1}\). For \(i>C\) there is no refracted ray and all the light is reflected.</li>
+<li>In a fibre (core \(n_1\), cladding \(n_2\)), a ray entering the end face at \(\theta\) refracts to \(\phi\): \(\sin\theta=n_1\sin\phi\). It meets the wall at \(90^\circ-\phi\), which must be at least \(C\).</li>
+<li>So \(\cos\phi\ge n_2/n_1\), giving \(\sin\theta_{\max}=n_1\sqrt{1-\dfrac{n_2^2}{n_1^2}}=\sqrt{n_1^2-n_2^2}\).</li>
+</ol>
+</div>
+
+<figure>
+<img src="img/fibre.jpg" alt="Green laser light travelling along the core of an optical fibre">
+<figcaption><b>Why does light stay inside a bent fibre?</b>Recall the critical angle. The core is optically denser than the cladding, and every ray inside meets the wall beyond \(C\), so it is totally reflected again and again along the curve. Light only leaks where the fibre bends so sharply that the angle drops below \(C\).
+<div class="lic">Photo: "Propagation of light through the core of an optical fiber", Wikimedia Commons, CC BY-SA 3.0.</div></figcaption>
+</figure>
+
+<figure>
+<img src="img/mirage.jpg" alt="A hot road that looks wet in the distance">
+<figcaption><b>Why does a hot road look wet?</b>Recall Snell's law applied layer by layer. Air just above the road is hotter and has a slightly lower index. A ray from the sky heading down at a shallow angle keeps bending away from the normal until it grazes a layer and turns back up. You see the sky as if reflected from the road.
+<div class="lic">Photo: "Hot road mirage 2", Wikimedia Commons, CC BY-SA 3.0.</div></figcaption>
+</figure>
+
+<p>On this bench, medium 1 is above the boundary and medium 2 is below. Drag in the upper half to aim the incoming ray.</p>
+<div class="bench" id="b2"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="r1"><p class="q">Glass (n = 1.50) above, air below. Aim the ray so it is just totally reflected: the angle of incidence must exceed the critical angle by no more than 1.5°.</p></div>
+<div class="prob" data-task="r2"><p class="q">Air above, water (n = 1.33) below. Choose the angle of incidence that makes the angle of refraction 30°.</p></div>
+<div class="prob" data-task="r3"><p class="q">Air above. Keep the angle of incidence at 60° and choose the lower medium so that the reflected and refracted rays are at right angles.</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="41.8" data-tol="0.2">
+<p class="q">Find the critical angle for glass of index 1.5 in air.</p>
+<div class="row"><input type="text"><span class="unit">degrees</span></div>
+<details><summary>Show working</summary><div class="sol">\(\sin C=1/1.5=0.667\), so \(C=41.8^\circ\).</div></details>
+</div>
+<div class="prob" data-ans="9" data-tol="0.1">
+<p class="q">A coin lies at the bottom of a tank of water (n = 4/3) 12 cm deep. Viewed from directly above, how deep does it appear?</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(d'=d/n=12\times\frac34=9\) cm. The coin seems raised by 3 cm.</div></details>
+</div>
+<div class="prob" data-ans="32.6" data-tol="0.4">
+<p class="q">An optical fibre has core index 1.50 and cladding index 1.40. What is the largest angle to the axis at which light from air can enter the end and still be guided?</p>
+<div class="row"><input type="text"><span class="unit">degrees</span></div>
+<details><summary>Show working</summary><div class="sol">\(\sin\theta_{\max}=\sqrt{1.50^2-1.40^2}=\sqrt{0.29}=0.539\), so \(\theta_{\max}=32.6^\circ\).</div></details>
+</div>
+<div class="prob" data-ans="15" data-tol="0.2">
+<p class="q"><span class="tag adv">JEE Advanced 2016</span>A parallel beam enters face PQ of a right-angled prism (n = √2) from air at angle α. Face PR makes an angle θ with PQ, and the light is totally reflected at PR when α has its minimum value of 45°. Find θ.</p>
+<div class="row"><input type="text"><span class="unit">degrees</span></div>
+<details><summary>Show working</summary><div class="sol">At \(\alpha=45^\circ\): \(\sin r_1=\frac{\sin45^\circ}{\sqrt2}=\frac12\), so \(r_1=30^\circ\). The faces meet at \(\theta\), so the angle of incidence at PR is \(r_1+\theta\), which grows with \(\alpha\). The critical angle is \(\sin^{-1}(1/\sqrt2)=45^\circ\). The least \(\alpha\) puts it exactly at \(C\): \(30^\circ+\theta=45^\circ\), \(\theta=15^\circ\).</div></details>
+</div>
+<h3>Build it step by step</h3>
+<p>Why does a pool look shallower? Build the answer one ray at a time.</p>
+<div class="tut" data-tut="adepth"></div>
+<div class="pager"></div>
+</section>
+
+<!-- ======================= TOPIC 3 ======================= -->
+<section class="topic" data-title="Prisms and dispersion" data-short="Deviation, minimum deviation, colours">
+<h2>Prisms and dispersion</h2>
+<p class="lede">A prism refracts twice. Its geometry fixes how the two refractions share the angle \(A\), and that sharing decides the deviation.</p>
+
+<div class="deriv">
+<p class="t">Deviation through a prism</p>
+<ol>
+<li>The normals at the two faces meet at the same angle as the faces, so the angles inside satisfy \(r_1+r_2=A\).</li>
+<li>The ray turns by \(i-r_1\) at the first face and by \(e-r_2\) at the second, so \(\delta=(i-r_1)+(e-r_2)=i+e-A\).</li>
+<li>By reversibility, if \(i\) gives \(e\) then \(e\) gives \(i\): the \(\delta\)–\(i\) curve has one minimum, where the path is symmetric, \(i=e\), \(r_1=r_2=A/2\). Then \(\delta_m=2i-A\), and
+\[n=\frac{\sin\frac{A+\delta_m}{2}}{\sin\frac A2}.\]</li>
+<li>For a thin prism, use \(\sin x\approx x\): \(\delta=(n-1)A\), for every small angle of incidence.</li>
+<li>Light leaves the second face only if \(r_2\le C\). With \(r_1\le C\) as well, a prism with \(A>2C\) lets no light through at all.</li>
+</ol>
+</div>
+
+<h3>Dispersion</h3>
+<p>\(n\) depends on wavelength: violet is bent more than red. For a thin prism the angular dispersion is \(\delta_v-\delta_r=(n_v-n_r)A\), and the dispersive power is \(\omega=\dfrac{n_v-n_r}{n_y-1}\), the spread per unit mean deviation. Two thin prisms in contact give no net dispersion when \(\omega_1\delta_1+\omega_2\delta_2=0\), and no net deviation when \(\delta_1+\delta_2=0\).</p>
+
+<figure>
+<img src="img/prism.jpg" alt="White light split into a spectrum by a glass prism">
+<figcaption><b>Why does white light fan out into colours?</b>Recall that \(\delta\) depends on \(n\), and \(n\) is larger for shorter wavelengths. Each colour in the white beam follows its own path through the prism; violet deviates most, red least. The same refraction inside raindrops, followed by one internal reflection, gives a rainbow.
+<div class="lic">Photo: "Dispersion of light exhibit, Urania Museum", Wikimedia Commons, CC BY 3.0.</div></figcaption>
+</figure>
+
+<p>Change the angle of incidence and watch the small graph of deviation against \(i\). Tap Single colour to switch to white light and split it into red and violet.</p>
+<div class="bench" id="b3"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="p1"><p class="q">Prism of angle 60° and index 1.50. Set the angle of incidence for minimum deviation (the two inside angles must agree within 0.8°).</p></div>
+<div class="prob" data-task="p2"><p class="q">Same prism. Find the smallest angle of incidence at which light still comes out of the second face: set it so the ray emerges almost grazing (angle of emergence between 84° and 90°).</p></div>
+<div class="prob" data-task="p3"><p class="q">Keep A = 60°. Choose the refractive index and angle of incidence so that the prism is at minimum deviation with δ = 30°.</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="1.414" data-tol="0.005">
+<p class="q">A 60° prism gives a minimum deviation of 30°. Find its refractive index.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(n=\dfrac{\sin45^\circ}{\sin30^\circ}=\sqrt2=1.414\).</div></details>
+</div>
+<div class="prob" data-ans="2" data-tol="0.02">
+<p class="q">A thin prism of angle 4° has index 1.5. Find its deviation.</p>
+<div class="row"><input type="text"><span class="unit">degrees</span></div>
+<details><summary>Show working</summary><div class="sol">\(\delta=(n-1)A=0.5\times4^\circ=2^\circ\).</div></details>
+</div>
+<div class="prob" data-ans="0.0308" data-tol="0.0008">
+<p class="q">For a glass, \(n_v=1.66\) and \(n_r=1.64\). Take \(n_y\) as their mean and find the dispersive power.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(n_y=1.65\); \(\omega=\dfrac{0.02}{0.65}=0.0308\).</div></details>
+</div>
+<div class="prob" data-ans="60" data-tol="0.3">
+<p class="q"><span class="tag adv">JEE Advanced 2017 (adapted)</span>For an isosceles prism of angle \(A\) and index \(\mu\), the angle of minimum deviation equals \(A\). If \(\mu=\sqrt3\), find \(A\).</p>
+<div class="row"><input type="text"><span class="unit">degrees</span></div>
+<details><summary>Show working</summary><div class="sol">\(\delta_m=A\) means \(2i-A=A\), so \(i=A\) and \(r_1=A/2\). Then \(\mu=\dfrac{\sin A}{\sin(A/2)}=2\cos\frac A2\). With \(\mu=\sqrt3\): \(\cos\frac A2=\frac{\sqrt3}2\), \(A=60^\circ\).</div></details>
+</div>
+<div class="prob" data-ans="2" data-tol="0.03">
+<p class="q"><span class="tag adv">JEE Advanced 2015</span>A beam falls at 60° on one face of an equilateral prism of index \(n\) and emerges at \(\theta(n)\) to the normal. For \(n=\sqrt3\), \(\theta=60^\circ\). Find \(d\theta/dn\) there.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(\sin60^\circ=n\sin r_1\) gives \(r_1=30^\circ\), \(r_2=30^\circ\). Differentiate with \(i\) fixed: \(0=\sin r_1\,dn+n\cos r_1\,dr_1\), so \(dr_1=-\dfrac{\tan r_1}{n}dn=-\frac13dn\). At the second face, \(\sin\theta=n\sin(A-r_1)\):
+\[\cos\theta\,d\theta=\sin r_2\,dn-n\cos r_2\,dr_1=\tfrac12dn+\sqrt3\cdot\tfrac{\sqrt3}{2}\cdot\tfrac13dn=dn.\]
+So \(d\theta/dn=1/\cos60^\circ=2\).</div></details>
+</div>
+<h3>Build it step by step</h3>
+<p>The minimum-deviation formula comes straight out of one symmetric picture.</p>
+<div class="tut" data-tut="mindev"></div>
+<div class="pager"></div>
+</section>
+
+<!-- ======================= TOPIC 4 ======================= -->
+<section class="topic" data-title="Thin lenses and the lens maker's formula" data-short="Lens formula, power, lens maker">
+<h2>Thin lenses and the lens maker's formula</h2>
+<p class="lede">A lens is two refracting surfaces close together. Image through the first, then through the second, and let the thickness go to zero.</p>
+
+<div class="deriv">
+<p class="t">Refraction at one spherical surface</p>
+<ol>
+<li>A surface of radius \(R\) separates \(n_1\) (left) from \(n_2\) (right). A paraxial ray from the axial point at \(u\) hits the surface at height \(h\) and crosses the axis again at \(v\).</li>
+<li>Angles with the axis: from the object \(\alpha\approx h/(-u)\), to the image \(\beta\approx h/v\), and the normal makes \(\gamma\approx h/R\).</li>
+<li>Angles of incidence and refraction are \(\alpha+\gamma\) and \(\gamma-\beta\). Snell for small angles: \(n_1(\alpha+\gamma)=n_2(\gamma-\beta)\). Divide by \(h\):
+\[\frac{n_2}{v}-\frac{n_1}{u}=\frac{n_2-n_1}{R}.\]</li>
+</ol>
+</div>
+<div class="deriv">
+<p class="t">Lens maker's formula and the thin lens equation</p>
+<ol>
+<li>A lens of index \(n\) in a medium \(n_m\). First surface: \(\dfrac{n}{v_1}-\dfrac{n_m}{u}=\dfrac{n-n_m}{R_1}\).</li>
+<li>The thin lens makes \(v_1\) the object for the second surface: \(\dfrac{n_m}{v}-\dfrac{n}{v_1}=\dfrac{n_m-n}{R_2}\).</li>
+<li>Add the two and divide by \(n_m\):
+\[\frac1v-\frac1u=\left(\frac{n}{n_m}-1\right)\left(\frac1{R_1}-\frac1{R_2}\right)=\frac1f.\]</li>
+<li>Magnification \(m=\dfrac vu\); power \(P=\dfrac1f\) in dioptres when \(f\) is in metres.</li>
+</ol>
+</div>
+<p><b>Displacement method.</b> With object and screen a fixed distance \(D\) apart, a convex lens gives a sharp image at two positions a distance \(d\) apart, because \(u\) and \(v\) can be swapped. Then \(f=\dfrac{D^2-d^2}{4D}\), and a real image is possible only if \(D\ge4f\).</p>
+
+<figure>
+<img src="img/lens.jpg" alt="A magnifying glass showing an upside-down image of a distant scene">
+<figcaption><b>Why is the scene upside down in the lens?</b>Recall where the image sits for a convex lens. Distant objects lie well beyond \(2f\), so the lens forms a real, inverted, diminished image just beyond its focus, and your eye is looking at that image. Bring the lens close to a page, inside \(f\), and the image becomes erect, virtual and magnified.
+<div class="lic">Photo: "Convex lens (magnifying glass) and upside-down image", Wikimedia Commons, CC BY-SA 4.0.</div></figcaption>
+</figure>
+
+<p>Drag the object or the lens. Tick "build from n, R₁, R₂" to make the lens out of glass and curvatures instead of choosing \(f\) directly.</p>
+<div class="bench" id="b4"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="l1"><p class="q">Convex lens, \(f=+20\) cm. Place the object so the image is real, inverted and twice the size.</p></div>
+<div class="prob" data-task="l2"><p class="q">Concave lens, \(f=-30\) cm. Place the object so the image is one third of its size.</p></div>
+<div class="prob" data-task="l3"><p class="q">Build an equiconvex lens of glass n = 1.50 in air with focal length +15 cm, using the n, R₁, R₂ controls.</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="60" data-tol="0.5">
+<p class="q">An object is 30 cm from a convex lens of focal length 20 cm. Find \(v\).</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(\frac1v=\frac1f+\frac1u=\frac1{20}-\frac1{30}=\frac1{60}\), \(v=+60\) cm, \(m=v/u=-2\).</div></details>
+</div>
+<div class="prob" data-ans="80" data-tol="0.5">
+<p class="q">An equiconvex glass lens (n = 1.5, R = 20 cm) is put in water (n = 4/3). Find its focal length in water.</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">In air \(\frac1f=0.5\times\frac2{20}\), \(f=20\) cm. In water \(\frac1{f'}=\left(\frac{1.5}{4/3}-1\right)\frac2{20}=0.125\times0.1\), so \(f'=80\) cm: four times longer.</div></details>
+</div>
+<div class="prob" data-ans="-4" data-tol="0.02">
+<p class="q">Find the power of a concave lens of focal length 25 cm.</p>
+<div class="row"><input type="text"><span class="unit">D</span></div>
+<details><summary>Show working</summary><div class="sol">\(P=\frac1f=\frac1{-0.25\ \text{m}}=-4\) D.</div></details>
+</div>
+<div class="prob" data-ans="20" data-tol="0.2">
+<p class="q">Object and screen are 90 cm apart. Two positions of a convex lens, 30 cm apart, give sharp images. Find \(f\).</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(f=\dfrac{D^2-d^2}{4D}=\dfrac{8100-900}{360}=20\) cm.</div></details>
+</div>
+<div class="prob" data-ans="6" data-tol="0.01">
+<p class="q"><span class="tag adv">JEE Advanced 2022</span>A rod 2 cm long makes an angle of 120° with the axis of a convex lens (\(f=10\) cm); its lower end is on the axis 40/3 cm from the lens, and it leans away from the lens. Its image makes an angle \(\pi/n\) with the axis. Find \(n\).</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">Lower end: \(u=-\frac{40}3\), \(\frac1v=\frac1{10}-\frac3{40}=\frac1{40}\), \(v=40\). Upper end: \(1\) cm further back, \(\sqrt3\) cm up, \(u=-\frac{43}3\): \(\frac1v=\frac1{10}-\frac3{43}=\frac{13}{430}\), \(v=\frac{430}{13}\), \(m=-\frac{30}{13}\), image height \(-\frac{30\sqrt3}{13}\).
+\[\tan\alpha=\frac{30\sqrt3/13}{40-430/13}=\frac{30\sqrt3}{90}=\frac1{\sqrt3}\Rightarrow\alpha=\frac\pi6,\ n=6.\]</div></details>
+</div>
+<div class="prob" data-ans="130" data-tol="1">
+<p class="q"><span class="tag adv">JEE Advanced 2018</span>Sunlight of intensity 1.3 kW m⁻² falls normally on a thin convex lens of focal length 20 cm. Ignoring absorption, find the average intensity 22 cm behind the lens.</p>
+<div class="row"><input type="text"><span class="unit">kW m⁻²</span></div>
+<details><summary>Show working</summary><div class="sol">The rays cross at the focus (20 cm) and spread again. At 22 cm the beam radius is \(\frac{22-20}{20}=\frac1{10}\) of the lens radius, so the area is \(\frac1{100}\) as large. Same power: \(I=1.3\times100=130\) kW m⁻².</div></details>
+</div>
+<div class="pager"></div>
+</section>
+
+<!-- ======================= TOPIC 5 ======================= -->
+<section class="topic" data-title="Combinations of lenses and mirrors" data-short="Lenses in contact, separated, silvered">
+<h2>Combinations of lenses and mirrors</h2>
+<p class="lede">The safe method never changes: image through the first element, and use that image as the object for the next.</p>
+
+<div class="deriv">
+<p class="t">Two thin lenses a distance \(d\) apart</p>
+<ol>
+<li>A ray parallel to the axis at height \(h\) leaves lens 1 with slope \(-h/f_1\) and reaches lens 2 at height \(h_2=h\left(1-\dfrac d{f_1}\right)\).</li>
+<li>A thin lens changes a ray's slope by \(-y/f\). After lens 2 the slope is \(-\dfrac h{f_1}-\dfrac{h_2}{f_2}\).</li>
+<li>For the equivalent lens, this slope is \(-h/F\):
+\[\frac1F=\frac1{f_1}+\frac1{f_2}-\frac{d}{f_1f_2}.\]
+In contact (\(d=0\)) powers simply add: \(P=P_1+P_2\).</li>
+</ol>
+</div>
+<div class="deriv">
+<p class="t">Silvered lens</p>
+<p>Light passes through the lens, reflects at the silvered face and passes through the lens again. The system behaves as a single mirror of power \(P=2P_L+P_M\), where \(P_M=-1/f_M\) uses the mirror's focal length in the Cartesian sign (so a concave mirror adds positive power). The equivalent mirror has \(f=-1/P\).</p>
+</div>
+
+<p>The object is fixed 30 cm in front of lens 1. Drag lens 2 and change both focal lengths. The intermediate image is drawn faintly.</p>
+<div class="bench" id="b5"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="c1"><p class="q">Both lenses +20 cm, object 30 cm from lens 1. Place lens 2 so the light leaving it is parallel (final image at infinity).</p></div>
+<div class="prob" data-task="c2"><p class="q">Put the two lenses in contact and choose focal lengths so the pair acts as a single lens of focal length +10 cm.</p></div>
+<div class="prob" data-task="c3"><p class="q">Both lenses +20 cm, object 30 cm from lens 1. Make the final image real and erect.</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="60" data-tol="0.5">
+<p class="q">A convex lens of 20 cm and a concave lens of 30 cm are in contact. Find the focal length of the pair.</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(\frac1F=\frac1{20}-\frac1{30}=\frac1{60}\): \(F=+60\) cm, converging.</div></details>
+</div>
+<div class="prob" data-ans="6.67" data-tol="0.05">
+<p class="q">Two convex lenses of 10 cm each are 5 cm apart. Find the equivalent focal length.</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(\frac1F=\frac1{10}+\frac1{10}-\frac5{100}=0.15\), \(F=6.67\) cm.</div></details>
+</div>
+<div class="prob" data-ans="5" data-tol="0.05">
+<p class="q">An equiconvex lens (n = 1.5, R = 20 cm) has its back face silvered. Find the focal length (magnitude) of the equivalent mirror.</p>
+<div class="row"><input type="text"><span class="unit">cm</span></div>
+<details><summary>Show working</summary><div class="sol">\(f_L=20\) cm, so \(P_L=\frac1{20}\). The silvered face is concave towards the light with \(|f_M|=10\) cm, so \(P_M=\frac1{10}\). \(P=\frac2{20}+\frac1{10}=\frac15\) cm⁻¹. It acts as a concave mirror of focal length 5 cm.</div></details>
+</div>
+<div class="prob" data-ans="80" data-tol="0.5">
+<p class="q"><span class="tag adv">JEE Advanced 2023</span>Concave mirrors M₁ (R = 20 cm) and M₂ (R = 24 cm) and a convex lens L (f = 10 cm) share an axis, in the order M₁, L, M₂. L and M₂ are 20 cm apart, and a point object S is midway between them. When L and M₁ are n/7 cm apart, one of the images coincides with S. Find the smaller possible n.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">S is 10 cm from M₂: \(u=-10\), \(f=-12\), \(\frac1v=-\frac1{12}+\frac1{10}=\frac1{60}\), \(v=+60\). A virtual image 60 cm behind M₂ is 80 cm from L. The lens images it at \(\frac1v=\frac1{10}-\frac1{80}=\frac7{80}\), \(v=\frac{80}7\) cm on the M₁ side. Light retraces its path if it meets M₁ at its pole there: \(d=\frac{80}7\), so \(n=80\). (Putting M₁'s centre there gives \(n=220\).)</div></details>
+</div>
+<h3>Build it step by step</h3>
+<p>Two classic tricks for combinations, built on the figure step by step.</p>
+<div class="tut" data-tut="twolens"></div>
+<div class="tut" data-tut="silver"></div>
+<div class="pager"></div>
+</section>
+
+<!-- ======================= TOPIC 6 ======================= -->
+<section class="topic" data-title="Optical instruments" data-short="Eye, microscope, telescope">
+<h2>Optical instruments</h2>
+<p class="lede">An instrument is judged by the angle the final image subtends at the eye, compared with what the eye sees on its own.</p>
+
+<h3>The eye and its defects</h3>
+<p>A normal eye sees clearly from the near point \(D=25\) cm to infinity. A myopic eye has a near far point \(x\): a concave lens of \(f=-x\) moves distant objects to it. A hypermetropic eye has a distant near point \(y\): a convex lens must image an object at 25 cm at \(y\), so \(\frac1f=\frac1{-y}-\frac1{-25}\).</p>
+
+<div class="deriv">
+<p class="t">Simple and compound microscope</p>
+<ol>
+<li>Unaided, an object of height \(h\) at \(D\) subtends \(h/D\). Through a convex lens with the image at \(D\), \(u\) satisfies \(\frac1{-D}-\frac1u=\frac1f\), so \(M=\frac{D}{|u|}=1+\frac Df\). With the image at infinity (relaxed eye), \(M=\frac Df\).</li>
+<li>A compound microscope forms a real magnified image with the objective, \(m_o=\frac{v_o}{u_o}\), and the eyepiece acts as a simple magnifier on it: \(M=m_o\left(1+\frac D{f_e}\right)\) for the final image at \(D\).</li>
+</ol>
+</div>
+<div class="deriv">
+<p class="t">Astronomical telescope</p>
+<ol>
+<li>A distant object subtends \(\alpha\). The objective forms its image in its focal plane, height \(f_o\alpha\).</li>
+<li>In normal adjustment this image is also at the eyepiece's focus, so the tube length is \(f_o+f_e\) and the light emerges parallel at angle \(\beta=f_o\alpha/f_e\).</li>
+<li>\(M=-\dfrac{f_o}{f_e}\) (the image is inverted). With the final image at \(D\), \(M=-\dfrac{f_o}{f_e}\left(1+\dfrac{f_e}D\right)\).</li>
+</ol>
+</div>
+
+<p>This bench has two lenses with an objective and an eyepiece. Tick "object at infinity" for a telescope; leave it unticked for a microscope.</p>
+<div class="bench" id="b6"></div>
+
+<p class="subh">Problems solved on the bench</p>
+<div class="prob" data-task="i1"><p class="q">Object at infinity, objective \(f_o=60\) cm. Choose the eyepiece and its position to make a telescope in normal adjustment with magnifying power 6.</p></div>
+<div class="prob" data-task="i2"><p class="q">Microscope: objective \(f_o=4\) cm with the object 5 cm in front of it, eyepiece \(f_e=10\) cm. Move the eyepiece so the final image is at the near point, 25 cm in front of the eyepiece (within 1.5 cm).</p></div>
+
+<p class="subh">Numerical problems</p>
+<div class="prob" data-ans="30" data-tol="0.3">
+<p class="q">A microscope has \(f_o=1\) cm and \(f_e=5\) cm. An object is 1.2 cm from the objective and the final image is at 25 cm. Find the magnitude of the magnifying power.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(\frac1{v_o}=1-\frac1{1.2}=\frac16\), \(v_o=6\) cm, \(m_o=\frac{6}{-1.2}=-5\). \(m_e=1+\frac{25}5=6\). \(|M|=30\).</div></details>
+</div>
+<div class="prob" data-ans="20" data-tol="0.1">
+<p class="q">A telescope has \(f_o=100\) cm and \(f_e=5\) cm. Find its magnifying power in normal adjustment.</p>
+<div class="row"><input type="text"></div>
+<details><summary>Show working</summary><div class="sol">\(|M|=f_o/f_e=20\), with tube length 105 cm.</div></details>
+</div>
+<div class="prob" data-ans="-0.5" data-tol="0.02">
+<p class="q">A myopic person's far point is 2 m. Find the power of the lens needed.</p>
+<div class="row"><input type="text"><span class="unit">D</span></div>
+<details><summary>Show working</summary><div class="sol">\(f=-2\) m, \(P=-0.5\) D.</div></details>
+</div>
+<div class="prob" data-ans="2.67" data-tol="0.03">
+<p class="q">A hypermetropic person's near point is 75 cm. Find the power needed to read at 25 cm.</p>
+<div class="row"><input type="text"><span class="unit">D</span></div>
+<details><summary>Show working</summary><div class="sol">\(u=-25,\ v=-75\): \(\frac1f=-\frac1{75}+\frac1{25}=\frac2{75}\), \(f=37.5\) cm, \(P=+2.67\) D.</div></details>
+</div>
+<div class="pager"></div>
+</section>
+
+<section class="topic" id="stsec"><h2>Self-test</h2><div id="stout"></div></section>
+</main>
+</div>
+
+<script>
+"use strict";
+const D2R=Math.PI/180, R2D=180/Math.PI;
+const fmt=(x,d=1)=>{ if(x===null||x===undefined||Number.isNaN(x)) return "–"; if(!isFinite(x)) return "∞"; const s=Math.abs(x).toFixed(d); return (x<0?"−":(x>0?"+":""))+s; };
+const el=(t,a={},h="")=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);if(h)e.innerHTML=h;return e;};
+
+/* ---------- slider helper ---------- */
+function slider(parent,label,min,max,step,get,set,show){
+  const w=el("div",{class:"sl"}); const lab=el("label"); const name=el("span",{},label); const val=el("b");
+  lab.append(name,val); const r=el("input",{type:"range",min,max,step}); r.value=get();
+  const upd=()=>{val.textContent=show?show(get()):get();};
+  r.addEventListener("input",()=>{set(parseFloat(r.value));});
+  w.append(lab,r); parent.appendChild(w); upd();
+  return {sync(){r.value=get();upd();},el:w,input:r};
+}
+function selectBox(parent,label,opts,get,set){
+  const w=el("div",{class:"sl"}); const lab=el("label"); lab.append(el("span",{},label)); const s=el("select");
+  opts.forEach(o=>s.appendChild(el("option",{value:o},o))); s.value=get();
+  s.addEventListener("change",()=>set(s.value)); w.append(lab,s); parent.appendChild(w);
+  return {sync(){s.value=get();},el:w};
+}
+function checkBox(parent,label,get,set){
+  const w=el("div",{class:"sl"}); const lab=el("label",{style:"justify-content:flex-start;gap:8px;cursor:pointer"});
+  const c=el("input",{type:"checkbox"}); c.checked=get(); c.addEventListener("change",()=>set(c.checked));
+  lab.append(c,el("span",{},label)); w.append(lab); parent.appendChild(w); return {sync(){c.checked=get();},el:w};
+}
+function setupCanvas(cv){
+  const r=cv.getBoundingClientRect(); const dpr=window.devicePixelRatio||1;
+  const W=r.width||900, H=r.height||380; cv.width=W*dpr; cv.height=H*dpr;
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return {g,W,H};
+}
+function benchShell(host,title,hint){
+  host.innerHTML="";
+  const head=el("div",{class:"head"}); head.append(el("b",{},title),el("span",{},hint));
+  const cv=el("canvas"); const ctl=el("div",{class:"ctl"}); const sl=el("div",{class:"sliders"}); const rd=el("div",{class:"read"});
+  ctl.append(sl,rd); host.append(head,cv,ctl); return {cv,sl,rd};
+}
+function arrowHead(g,x,y,ang,s=7){g.beginPath();g.moveTo(x,y);g.lineTo(x-s*Math.cos(ang-0.4),y-s*Math.sin(ang-0.4));g.lineTo(x-s*Math.cos(ang+0.4),y-s*Math.sin(ang+0.4));g.closePath();g.fill();}
+
+/* on-figure chips: tap to choose */
+function chip(g,hits,x,y,label,on,fn){
+  g.font="13px Atkinson Hyperlegible, sans-serif"; const w=g.measureText(label).width+18, h=24;
+  g.fillStyle=on?"#ffcc4d":"rgba(46,53,64,.92)"; g.strokeStyle=on?"#ffcc4d":"#46505d"; g.lineWidth=1;
+  g.beginPath(); g.roundRect?g.roundRect(x,y,w,h,5):g.rect(x,y,w,h); g.fill(); g.stroke();
+  g.fillStyle=on?"#1a1a1a":"#e3e7ec"; g.fillText(label,x+9,y+16);
+  if(hits) hits.push({x,y,w,h,fn}); return x+w+6;
+}
+function hitTest(hits,px,py){ return (hits||[]).find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h); }
+function wrapText(g,t,x,y,maxW,lh){ const words=t.split(" "); let line=""; for(const w of words){ const tt=line?line+" "+w:w; if(g.measureText(tt).width>maxW&&line){g.fillText(line,x,y);y+=lh;line=w;} else line=tt; } if(line) g.fillText(line,x,y); return y; }
+
+/* ================= Optic bench (mirrors / lenses / combos) ================= */
+class OpticBench{
+  constructor(host,cfg){
+    this.cfg=cfg; this.view=cfg.view; this.yr=cfg.yr||22;
+    this.obj=Object.assign({x:-30,h:5,inf:false,ang:3},cfg.obj);
+    this.elems=cfg.elems.map(e=>Object.assign({},e));
+    this.maker={on:false,n:1.5,R1:20,R2:-20,nm:1.0};
+    this.snapOn=cfg.snap!==false; this.pred=null; this.guess=null; this.hits=[];
+    const {cv,sl,rd}=benchShell(host,cfg.title,cfg.hint||"Drag the object or the element");
+    this.cv=cv; this.rd=rd; this.ctrls=[];
+    this.buildControls(sl);
+    this.drag=null;
+    cv.addEventListener("pointerdown",e=>this.down(e));
+    cv.addEventListener("pointermove",e=>this.move(e));
+    window.addEventListener("pointerup",()=>{ if(this.drag&&this.drag.t==="tray"){ const d=this.drag; this.drag=null;
+      if(d.px!==undefined&&d.py>40&&d.py<this.H-20){ const e=this.elems[this.cfg.trayIdx]; e.fm=d.f; e.x=this.snapElem(e,Math.round(this.IX(d.px)*10)/10); this.clamp(); this.syncAll(); } this.draw(); return; }
+      this.drag=null;});
+    this.draw();
+  }
+  isConv(e){ const f=this.fOf(e); return e.kind==="mirror"?f<0:f>0; }
+  /* exam-standard object positions for a single element */
+  snaps(){
+    if(this.elems.length>1||this.cfg.objFixed) return [];
+    const e=this.elems[0], f=this.fOf(e), F=Math.abs(f), M=e.kind==="mirror";
+    let L;
+    if(!isFinite(f)) L=[[40,"far from the mirror"],[20,"at a middle distance"],[8,"close to the mirror"]].map(([d,l])=>[d/F||0,l,d]);
+    else if(this.isConv(e)) L=M?[[3,"beyond C"],[2,"at C"],[1.5,"between C and F"],[1,"at F"],[2/3,"between F and the mirror"]]
+                               :[[3,"beyond 2F"],[2,"at 2F"],[1.5,"between F and 2F"],[1,"at F"],[2/3,"between F and the lens"]];
+    else L=[[3,"far away"],[2,"at twice the focal distance"],[1,"at the focal distance"],[0.5,"close to the "+(M?"mirror":"lens")]];
+    return L.map(([k,l,d],i)=>({x:Math.round((e.x-(d!==undefined?d:k*F))*10)/10,l,i})).filter(s=>s.x>this.view[0]+2);
+  }
+  caseText(C){
+    const S=this.snaps(), o=this.obj; if(o.inf||!S.length) return "";
+    const s=S.find(s=>Math.abs(s.x-o.x)<0.06); if(!s) return "";
+    const e=this.elems[0], f=this.fOf(e), M=e.kind==="mirror";
+    let where;
+    if(!isFinite(f)) where="as far behind the mirror as the object is in front";
+    else if(this.isConv(e)){
+      const side=M?"":" on the other side";
+      where=M?["between C and F","at C, on top of the object","beyond C","at infinity (rays leave parallel)","behind the mirror"][s.i]
+             :["between F and 2F"+side,"at 2F"+side,"beyond 2F"+side,"at infinity (rays leave parallel)","on the same side as the object"][s.i];
+    } else where=M?"behind the mirror, between the mirror and F":"on the object's side, between the lens and F";
+    const L=C.last; let nat="";
+    if(isFinite(L.v)){ const real=M?L.v<0:L.v>0; nat=(real?"real, upside down":"virtual, upright")+", "+(Math.abs(L.m)>1.005?"bigger":Math.abs(L.m)<0.995?"smaller":"the same size"); }
+    else nat="very large, upside down";
+    return `Object ${s.l}. Image ${where}: ${nat}.`;
+  }
+  /* special stopping points when dragging a lens */
+  elemTargets(e){
+    if(this.elems.length<2||e===this.elems[0]) return [];
+    const C=this.compute(); const r1=C.out[0]; const T=[]; const fe=this.fOf(e);
+    T.push({x:this.elems[0].x,l:"touching"});
+    if(isFinite(r1.v)){
+      T.push({x:r1.ix,l:"at image 1"});
+      if(isFinite(fe)) T.push({x:r1.ix+fe,l:this.cfg.names?"normal adjustment":"parallel light out"});
+      if(this.cfg.names&&!this.obj.inf&&isFinite(fe)){ const u=-1/(1/25+1/fe); T.push({x:r1.ix-u,l:"image at 25 cm"}); }
+    }
+    return T.filter(t=>t.x>this.view[0]+2&&t.x<this.view[1]-2);
+  }
+  snapElem(e,x){ const T=this.elemTargets(e); const t=T.find(t=>Math.abs(t.x-x)<2.5); return t?Math.round(t.x*10)/10:x; }
+  IY(py){return (this.H/2-py)*this.yr/(this.H/2-14);}
+  fOf(e){
+    if(e.kind==="mirror"){ if(e.type==="plane") return Infinity; return e.type==="concave"?-e.fm:e.fm; }
+    if(this.cfg.makerIdx===this.elems.indexOf(e) && this.maker.on){
+      const M=this.maker; const c=(1/(M.R1||Infinity))-(1/(M.R2||Infinity)); const p=(M.n/M.nm-1)*c; return p===0?Infinity:1/p;
+    }
+    return e.type==="concave"?-e.fm:e.fm;
+  }
+  buildControls(sl){
+    const C=this.ctrls, cfg=this.cfg, self=this;
+    const re=()=>{this.syncAll();this.draw();};
+    this.elems.forEach((e,i)=>{
+      const nm=this.elems.length>1?(cfg.names?cfg.names[i]:"Lens "+(i+1)):(e.kind==="mirror"?"Mirror":"Lens");
+      if(e.kind==="mirror"&&e.type==="plane"&&false) return;
+      C.push(slider(sl,nm+" focal length |f|",cfg.fmin||3,cfg.fmax||60,0.5,()=>e.fm,v=>{e.fm=v;this.pred&&(this.pred="wait");re();},v=>v.toFixed(1)+" cm"));
+    });
+    if(cfg.help){ const h=el("div",{class:"sl",style:"grid-column:1/-1;color:var(--dim)"},cfg.help); sl.appendChild(h); }
+    if(cfg.makerIdx!==undefined){
+      const M=this.maker;
+      C.push(checkBox(sl,"Build from n, R₁, R₂",()=>M.on,v=>{M.on=v;re();}));
+      C.push(slider(sl,"Glass n",1.3,1.9,0.01,()=>M.n,v=>{M.n=v;re();},v=>v.toFixed(2)));
+      C.push(slider(sl,"R₁ (0 = flat)",-60,60,0.5,()=>M.R1,v=>{M.R1=v;re();},v=>v===0?"∞":fmt(v)+" cm"));
+      C.push(slider(sl,"R₂ (0 = flat)",-60,60,0.5,()=>M.R2,v=>{M.R2=v;re();},v=>v===0?"∞":fmt(v)+" cm"));
+      C.push(selectBox(sl,"Surrounding medium",["air 1.00","water 1.33"],()=>M.nm===1?"air 1.00":"water 1.33",v=>{M.nm=v.startsWith("air")?1:1.33;re();}));
+    }
+  }
+  syncAll(){this.ctrls.forEach(c=>c.sync());}
+  clamp(){
+    const xs=this.elems.map(e=>e.x); const lo=Math.min(...xs);
+    if(this.obj.x>lo-0.5) this.obj.x=+(lo-0.5).toFixed(1);
+    for(const e of this.elems){ e.x=Math.max(this.view[0]+2,Math.min(this.view[1]-2,e.x)); }
+  }
+  /* sequential imaging */
+  compute(){
+    const out=[]; let ox=this.obj.x, oh=this.obj.h, inf=this.obj.inf, ang=this.obj.ang*D2R*(this.obj.inf?1:0);
+    const els=[...this.elems].sort((a,b)=>a.x-b.x);
+    for(const e of els){
+      const f=this.fOf(e); let u,v,m,ix,ih;
+      if(inf){ u=-Infinity; v=isFinite(f)?f:Infinity; m=null; ix=e.x+v; ih=isFinite(v)?Math.tan(ang)*v*(e.kind==="mirror"?-1:1):0; }
+      else{
+        u=ox-e.x; const iv=e.kind==="mirror"?(1/f-1/u):(1/f+1/u);
+        v=Math.abs(iv)<1e-9?Infinity:1/iv; m=e.kind==="mirror"?-v/u:v/u;
+        if(!isFinite(v)) m=Infinity;
+        ix=e.x+v; ih=m*oh;
+      }
+      out.push({e,f,u,v,m,ix,ih,inf});
+      if(!isFinite(v)){ inf=true; ang=Math.atan(-oh/f); oh=0; }
+      else { inf=false; ox=ix; oh=ih; }
+    }
+    let mt=1; for(const r of out){ if(r.m===null||!isFinite(r.m)){mt=null;break;} mt*=r.m; }
+    return {out,mt,last:out[out.length-1],els};
+  }
+  /* paraxial ray trace: returns array of polylines */
+  traceRay(x,y,s,els){
+    const pts=[[x,y]]; let dir=1;
+    for(const e of els){
+      y=y+s*(e.x-x); x=e.x; pts.push([x,y]);
+      const f=this.fOf(e);
+      if(e.kind==="mirror"){ s=-s-(isFinite(f)?y/f:0); dir=-dir; }
+      else s=s-(isFinite(f)?y/f:0);
+    }
+    return {pts,x,y,s,dir};
+  }
+  angMag(){
+    const els=[...this.elems].sort((a,b)=>a.x-b.x); const a=Math.tan(this.obj.ang*D2R)||0.05;
+    const r=this.traceRay(els[0].x-10,-a*10,a,els); return r.s/a;
+  }
+  /* geometry */
+  X(x){return (x-this.view[0])/(this.view[1]-this.view[0])*this.W;}
+  Y(y){return this.H/2-y*(this.H/2-14)/this.yr;}
+  IX(px){return this.view[0]+px/this.W*(this.view[1]-this.view[0]);}
+  down(ev){
+    const r=this.cv.getBoundingClientRect(), px=ev.clientX-r.left, py=ev.clientY-r.top;
+    const h=hitTest(this.hits,px,py); if(h){ h.fn(ev,px,py); return; }
+    if(this.pred==="wait"){ this.guess={x:this.IX(px),y:this.IY(py)}; this.pred="done"; this.draw(); return; }
+    const near=(x)=>Math.abs(this.X(x)-px)<14;
+    if(!this.obj.inf && !this.cfg.objFixed && near(this.obj.x) && Math.abs(py-this.Y(this.obj.h/2))<60) this.drag={t:"o"};
+    else { const e=this.elems.find(e=>!e.fixed && near(e.x)); if(e) this.drag={t:"e",e}; }
+    if(this.drag) this.cv.setPointerCapture(ev.pointerId);
+  }
+  move(ev){
+    const r=this.cv.getBoundingClientRect(), px=ev.clientX-r.left, py=ev.clientY-r.top;
+    if(!this.drag){
+      const near=(x)=>Math.abs(this.X(x)-px)<14;
+      const hit=(!this.obj.inf&&!this.cfg.objFixed&&near(this.obj.x))||this.elems.some(e=>!e.fixed&&near(e.x));
+      this.cv.style.cursor=hitTest(this.hits,px,py)?"pointer":hit?"ew-resize":this.pred==="wait"?"crosshair":"default"; return;
+    }
+    if(this.drag.t==="tray"){ this.drag.px=px; this.drag.py=py; this.draw(); return; }
+    let x=Math.round(this.IX(px)*10)/10;
+    if(this.drag.t==="o"){
+      if(this.snapOn){ const S=this.snaps(); if(S.length){ x=S.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a).x; } }
+      this.obj.x=x; if(this.pred){this.pred="wait";this.guess=null;}
+    } else this.drag.e.x=this.snapElem(this.drag.e,x);
+    this.clamp(); this.syncAll(); this.draw();
+  }
+  draw(){
+    const {g,W,H}=setupCanvas(this.cv); this.W=W; this.H=H;
+    g.fillStyle="#090c10"; g.fillRect(0,0,W,H);
+    // grid every 10 cm
+    g.strokeStyle="#121821"; g.lineWidth=1;
+    for(let x=Math.ceil(this.view[0]/2)*2;x<=this.view[1];x+=2){g.beginPath();g.moveTo(this.X(x)+.5,0);g.lineTo(this.X(x)+.5,H);g.stroke();}
+    for(let y=H/2%((this.X(10)-this.X(0))/5);y<H;y+=(this.X(10)-this.X(0))/5){g.beginPath();g.moveTo(0,y+.5);g.lineTo(W,y+.5);g.stroke();}
+    g.strokeStyle="#1c2530";
+    for(let x=Math.ceil(this.view[0]/10)*10;x<=this.view[1];x+=10){g.beginPath();g.moveTo(this.X(x)+.5,0);g.lineTo(this.X(x)+.5,H);g.stroke();}
+    g.fillStyle="#56606b"; g.font="11px JetBrains Mono, monospace";
+    for(let x=Math.ceil(this.view[0]/10)*10;x<=this.view[1];x+=10){g.fillText(x,this.X(x)+3,H-6);}
+    // axis
+    g.strokeStyle="#4a5360"; g.beginPath(); g.moveTo(0,this.Y(0)); g.lineTo(W,this.Y(0)); g.stroke();
+    const C=this.compute(); const els=C.els;
+    // focal marks
+    for(const e of els){ const f=this.fOf(e); if(!isFinite(f)) continue;
+      g.fillStyle="#8b95a1"; g.font="12px Atkinson Hyperlegible, sans-serif";
+      const pts=e.kind==="mirror"?[[f,"F"],[2*f,"C"]]:[[f,"F"],[-f,"F"],[2*f,"2F"],[-2*f,"2F"]];
+      for(const [d,l] of pts){ const px=this.X(e.x+d); if(px<0||px>W) continue; g.beginPath(); g.arc(px,this.Y(0),3,0,7); g.fill(); g.fillText(l,px-5,this.Y(0)+17); }
+    }
+    // rays
+    const rays=[]; const f0=els[0];
+    if(this.obj.inf){
+      const a=Math.tan(this.obj.ang*D2R); const x0=this.view[0];
+      for(const h of [-this.yr*0.35,0,this.yr*0.35]) rays.push(this.traceRay(x0,h-a*(f0.x-x0),a,els));
+    } else {
+      const o=this.obj; const hs=[o.h,0,-o.h*0.8];
+      for(const h of hs) rays.push(this.traceRay(o.x,o.h,(h-o.h)/(f0.x-o.x),els));
+    }
+    const last=C.last; const hide=this.pred==="wait";
+    // snap marks
+    if(this.snapOn&&!this.obj.inf) for(const s of this.snaps()){ const px=this.X(s.x); g.strokeStyle="rgba(255,204,77,.35)"; g.lineWidth=1; g.setLineDash([2,3]); g.beginPath(); g.moveTo(px,this.Y(0)); g.lineTo(px,this.Y(this.obj.h*1.3)); g.stroke(); g.setLineDash([]); }
+    for(const e of this.elems){ if(this.drag&&this.drag.e===e) for(const t of this.elemTargets(e)){ const px=this.X(t.x); g.fillStyle="rgba(255,204,77,.8)"; g.beginPath(); g.arc(px,this.Y(-this.yr*0.92),4,0,7); g.fill(); g.font="11px Atkinson Hyperlegible"; g.fillText(t.l,px+6,this.Y(-this.yr*0.92)+4); } }
+    g.lineWidth=1.6;
+    for(const r of (hide?[]:rays)){
+      g.strokeStyle="#ffcc4d"; g.setLineDash([]); g.beginPath(); g.moveTo(this.X(r.pts[0][0]),this.Y(r.pts[0][1]));
+      for(const p of r.pts.slice(1)) g.lineTo(this.X(p[0]),this.Y(p[1]));
+      const xe=r.dir>0?this.view[1]:this.view[0]; g.lineTo(this.X(xe),this.Y(r.y+r.s*(xe-r.x))); g.stroke();
+      // direction marks
+      g.fillStyle="#ffcc4d";
+      const p0=r.pts[0],p1=r.pts[1]; const mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;
+      arrowHead(g,this.X(mx),this.Y(my),Math.atan2(this.Y(p1[1])-this.Y(p0[1]),this.X(p1[0])-this.X(p0[0])));
+      // virtual extension
+      if(isFinite(last.v) && (last.ix-r.x)*r.dir<0){
+        g.strokeStyle="rgba(255,204,77,.55)"; g.setLineDash([5,5]); g.beginPath();
+        g.moveTo(this.X(r.x),this.Y(r.y)); g.lineTo(this.X(last.ix),this.Y(r.y+r.s*(last.ix-r.x))); g.stroke(); g.setLineDash([]);
+      }
+    }
+    // elements
+    for(const e of els){ const px=this.X(e.x), top=this.Y(this.yr*0.85), bot=this.Y(-this.yr*0.85); const f=this.fOf(e);
+      g.strokeStyle="#cfd8e3"; g.lineWidth=2.5; g.setLineDash([]);
+      if(e.kind==="mirror"){
+        const k=isFinite(f)?(f<0?-1:1)*Math.min(14,600/Math.abs(f)):0;
+        g.beginPath(); for(let t=-1;t<=1.001;t+=0.05){ const x=px+k*t*t, y=(top+bot)/2+t*(bot-top)/2; t===-1?g.moveTo(x,y):g.lineTo(x,y);} g.stroke();
+        g.lineWidth=1; g.strokeStyle="#6b7480";
+        for(let t=-0.95;t<=0.95;t+=0.1){ const x=px+k*t*t, y=(top+bot)/2+t*(bot-top)/2; g.beginPath(); g.moveTo(x+1,y); g.lineTo(x+8,y+6); g.stroke(); }
+      } else {
+        g.beginPath(); g.moveTo(px,top); g.lineTo(px,bot); g.stroke();
+        g.fillStyle="#cfd8e3"; const conv=f>0;
+        if(conv){arrowHead(g,px,top-1,-Math.PI/2,9);arrowHead(g,px,bot+1,Math.PI/2,9);}
+        else{arrowHead(g,px,top+8,Math.PI/2,9);arrowHead(g,px,bot-8,-Math.PI/2,9);}
+      }
+      if(this.elems.length>1){ g.fillStyle="#8b95a1"; g.font="12px Atkinson Hyperlegible"; g.fillText(this.cfg.names?this.cfg.names[this.elems.indexOf(e)]:"L"+(this.elems.indexOf(e)+1),px+6,top+2); }
+    }
+    // object
+    const drawArrow=(x,h,col,dash,lw=3)=>{ const px=this.X(x); g.strokeStyle=col; g.fillStyle=col; g.lineWidth=lw; g.setLineDash(dash?[6,4]:[]);
+      g.beginPath(); g.moveTo(px,this.Y(0)); g.lineTo(px,this.Y(h)); g.stroke(); g.setLineDash([]);
+      arrowHead(g,px,this.Y(h),h>=0?-Math.PI/2:Math.PI/2,9); };
+    if(!this.obj.inf) drawArrow(this.obj.x,this.obj.h,"#f2f2f2",false);
+    // rays stop at the first element while predicting
+    if(hide){ g.strokeStyle="#ffcc4d"; g.lineWidth=1.6; for(const r of rays){ g.beginPath(); g.moveTo(this.X(r.pts[0][0]),this.Y(r.pts[0][1])); g.lineTo(this.X(r.pts[1][0]),this.Y(r.pts[1][1])); g.stroke(); } }
+    // intermediate images
+    C.out.forEach((r,i)=>{ if(hide||!isFinite(r.v)) return; const isLast=i===C.out.length-1;
+      const real=r.e.kind==="mirror"?r.v<0:r.v>0; const px=this.X(r.ix);
+      if(px<-5||px>W+5||Math.abs(r.ih)>this.yr*3) return;
+      const h=Math.max(-this.yr*1.05,Math.min(this.yr*1.05,r.ih));
+      drawArrow(r.ix,h,isLast?"#4fd1b5":"rgba(79,209,181,.4)",!real,isLast?3:2); });
+    // guess marker
+    if(this.pred==="done"&&this.guess){ const gx=this.X(this.guess.x), gy=this.Y(this.guess.y); g.strokeStyle="#f2f2f2"; g.lineWidth=2;
+      g.beginPath(); g.arc(gx,gy,9,0,7); g.moveTo(gx-13,gy); g.lineTo(gx+13,gy); g.moveTo(gx,gy-13); g.lineTo(gx,gy+13); g.stroke(); }
+    // on-figure chips
+    this.hits=[]; let cx=10; const re=()=>{this.syncAll();this.draw();};
+    if(this.cfg.chips) cx=this.cfg.chips(this,g,cx,re);
+    if(this.elems.length===1&&!this.cfg.noType){ const e=this.elems[0];
+      const types=e.kind==="mirror"?[["concave","Concave"],["convex","Convex"],["plane","Plane"]]:[["convex","Convex"],["concave","Concave"]];
+      for(const [t,l] of types) cx=chip(g,this.hits,cx,10,l,e.type===t,()=>{e.type=t; if(this.pred){this.pred="wait";this.guess=null;} re();});
+      cx+=10;
+      cx=chip(g,this.hits,cx,10,this.snapOn?"Snap to exam positions":"Free drag",this.snapOn,()=>{this.snapOn=!this.snapOn; re();});
+      cx=chip(g,this.hits,cx,10,this.pred?"Stop predicting":"Predict the image",!!this.pred,()=>{this.pred=this.pred?null:"wait"; this.guess=null; re();});
+    }
+    // plain-word message
+    g.font="14px Atkinson Hyperlegible, sans-serif"; let msg="";
+    if(this.pred==="wait") msg="Where will the image form? Click that spot on the bench.";
+    else if(this.pred==="done"&&this.guess){ const L=C.last; msg=isFinite(L.v)?`Your guess was ${Math.abs(this.guess.x-L.ix).toFixed(1)} cm from the image. `+(Math.abs(this.guess.x-L.ix)<4?"Well judged.":"Move the object to try again."):"The rays leave parallel: the image is at infinity. Move the object to try again."; }
+    else msg=this.caseText(C);
+    if(msg){ g.fillStyle="#4fd1b5"; wrapText(g,msg,12,48,Math.min(W-24,560),18); }
+    if(this.drag&&this.drag.t==="tray"&&this.drag.px!==undefined){ const px=this.drag.px; g.strokeStyle="rgba(207,216,227,.7)"; g.lineWidth=2.5; g.setLineDash([5,4]); g.beginPath(); g.moveTo(px,this.Y(this.yr*0.85)); g.lineTo(px,this.Y(-this.yr*0.85)); g.stroke(); g.setLineDash([]);
+      g.fillStyle="#cfd8e3"; g.font="12px Atkinson Hyperlegible"; g.fillText("f = "+this.drag.f+" cm",px+6,this.Y(0)-8); }
+    this.readout(C);
+  }
+  readout(C){
+    if(this.pred==="wait"){ this.rd.innerHTML=`<div class="nat">Image hidden. Click on the bench where you think it forms.</div>`; return; }
+    const rows=[]; const multi=C.out.length>1;
+    C.out.forEach((r,i)=>{
+      const tag=multi?(this.cfg.names?this.cfg.names[this.elems.indexOf(r.e)]:"L"+(i+1))+" ":"";
+      rows.push(`<tr><td>${tag}f</td><td>${fmt(r.f)} cm</td></tr>`);
+      rows.push(`<tr><td>${tag}u</td><td>${r.inf?"−∞":fmt(r.u)+" cm"}</td></tr>`);
+      rows.push(`<tr><td>${tag}v</td><td>${fmt(r.v)} cm</td></tr>`);
+      if(!r.inf) rows.push(`<tr><td>${tag}m</td><td>${fmt(r.m,2)}</td></tr>`);
+    });
+    if(multi){
+      const fs=C.els.map(e=>this.fOf(e)); const d=C.els[1].x-C.els[0].x; const iF=1/fs[0]+1/fs[1]-d/(fs[0]*fs[1]);
+      rows.push(`<tr><td>separation d</td><td>${fmt(d)} cm</td></tr>`);
+      rows.push(`<tr><td>equivalent F</td><td>${Math.abs(iF)<1e-9?"∞":fmt(1/iF)} cm</td></tr>`);
+      if(C.mt!==null) rows.push(`<tr><td>total m</td><td>${fmt(C.mt,2)}</td></tr>`);
+      if(this.obj.inf||!isFinite(C.last.v)) rows.push(`<tr><td>angular M</td><td>${fmt(this.angMag(),2)}</td></tr>`);
+    }
+    const L=C.last; let nat="";
+    if(!isFinite(L.v)) nat="Final rays are parallel: image at infinity.";
+    else{ const real=L.e.kind==="mirror"?L.v<0:L.v>0; const parts=[real?"Real":"Virtual"];
+      if(C.mt!==null&&isFinite(C.mt)){ parts.push(C.mt>0?"erect":"inverted"); parts.push(Math.abs(C.mt)>1.005?"magnified":Math.abs(C.mt)<0.995?"diminished":"same size"); }
+      nat=parts.join(", ")+" image."; }
+    this.rd.innerHTML=`<table>${rows.join("")}</table><div class="nat">${nat}</div>`;
+  }
+  state(){ const C=this.compute(); return {C,f:this.elems.map(e=>this.fOf(e)),obj:this.obj,elems:this.elems,maker:this.maker}; }
+}
+
+/* ================= Refraction bench ================= */
+class RefrBench{
+  constructor(host){
+    this.s={n1:1.0,n2:1.5,i:40};
+    const {cv,sl,rd}=benchShell(host,"Boundary bench","Drag in the upper half to aim the ray");
+    this.cv=cv; this.rd=rd; const re=()=>{this.syncAll();this.draw();};
+    this.ctrls=[
+      slider(sl,"Fine-tune the angle i",0,89.9,0.1,()=>this.s.i,v=>{this.s.i=v;re();},v=>v.toFixed(1)+"°")];
+    sl.appendChild(el("div",{class:"sl",style:"color:var(--dim)"},"Tap a material in each half to fill it. Drag in the top half to aim. Tap the dashed line marked C to jump to the critical angle."));
+    this.hits=[]; let dragging=false;
+    const aim=(ev)=>{const r=cv.getBoundingClientRect(); const dx=ev.clientX-r.left-this.W/2, dy=(ev.clientY-r.top)-this.H/2; if(dy>=-2) return;
+      this.s.i=Math.round(Math.min(89.9,Math.abs(Math.atan2(dx,-dy))*R2D)*10)/10; re();};
+    cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect(); const h=hitTest(this.hits,e.clientX-r.left,e.clientY-r.top); if(h){h.fn();return;} dragging=true;cv.setPointerCapture(e.pointerId);aim(e);});
+    cv.addEventListener("pointermove",e=>{ if(dragging) aim(e); });
+    window.addEventListener("pointerup",()=>dragging=false);
+    cv.style.cursor="crosshair"; this.draw();
+  }
+  syncAll(){this.ctrls.forEach(c=>c.sync());}
+  calc(){ const {n1,n2,i}=this.s; const sr=n1*Math.sin(i*D2R)/n2; const C=n1>n2?Math.asin(n2/n1)*R2D:null;
+    const tir=sr>1; const r=tir?null:Math.asin(sr)*R2D; return {tir,r,C,between:tir?null:180-i-r}; }
+  draw(){
+    const {g,W,H}=setupCanvas(this.cv); this.W=W; this.H=H; const s=this.s, k=this.calc();
+    const t1=Math.min(1,(s.n1-1)/1.4), t2=Math.min(1,(s.n2-1)/1.4);
+    const shade=t=>`rgb(${21+t*20},${24+t*38},${28+t*50})`;
+    g.fillStyle=shade(t1); g.fillRect(0,0,W,H/2); g.fillStyle=shade(t2); g.fillRect(0,H/2,W,H/2);
+    g.strokeStyle="#8b95a1"; g.lineWidth=1.5; g.beginPath(); g.moveTo(0,H/2); g.lineTo(W,H/2); g.stroke();
+    g.setLineDash([4,5]); g.strokeStyle="#5d6773"; g.beginPath(); g.moveTo(W/2,10); g.lineTo(W/2,H-10); g.stroke(); g.setLineDash([]);
+    const L=170, cx=W/2, cy=H/2, a=s.i*D2R;
+    const sx=cx-L*Math.sin(a), sy=cy-L*Math.cos(a);
+    g.lineWidth=2.4; g.strokeStyle="#ffcc4d"; g.fillStyle="#ffcc4d";
+    g.beginPath(); g.moveTo(sx,sy); g.lineTo(cx,cy); g.stroke(); arrowHead(g,(sx+cx)/2,(sy+cy)/2,Math.atan2(cy-sy,cx-sx),9);
+    // reflected
+    const R=k.tir?1:Math.max(0.08,Math.pow((s.n1-s.n2)/(s.n1+s.n2),2)+0.12);
+    g.strokeStyle=`rgba(255,204,77,${k.tir?1:0.45})`; g.lineWidth=k.tir?2.4:1.6;
+    const rx=cx+L*Math.sin(a), ry=cy-L*Math.cos(a); g.beginPath(); g.moveTo(cx,cy); g.lineTo(rx,ry); g.stroke();
+    g.fillStyle=g.strokeStyle; arrowHead(g,(cx+rx)/2,(cy+ry)/2,Math.atan2(ry-cy,rx-cx),8);
+    if(!k.tir){ const b=k.r*D2R, tx=cx+L*Math.sin(b), ty=cy+L*Math.cos(b);
+      g.strokeStyle="#ffcc4d"; g.lineWidth=2.4; g.beginPath(); g.moveTo(cx,cy); g.lineTo(tx,ty); g.stroke(); g.fillStyle="#ffcc4d"; arrowHead(g,(cx+tx)/2,(cy+ty)/2,Math.atan2(ty-cy,tx-cx),9); }
+    // angle arcs
+    g.strokeStyle="#cfd8e3"; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,46,-Math.PI/2-a,-Math.PI/2); g.stroke();
+    g.fillStyle="#cfd8e3"; g.font="14px Atkinson Hyperlegible"; g.fillText("i",cx-22-46*Math.sin(a/2),cy-50*Math.cos(a/2));
+    if(!k.tir){ const b=k.r*D2R; g.beginPath(); g.arc(cx,cy,52,Math.PI/2-b,Math.PI/2); g.stroke(); g.fillText("r",cx+10+52*Math.sin(b/2),cy+62*Math.cos(b/2)); }
+    g.fillStyle="#aab4bf"; g.font="13px Atkinson Hyperlegible"; g.fillText("medium 1, n₁ = "+s.n1.toFixed(2),14,22); g.fillText("medium 2, n₂ = "+s.n2.toFixed(2),14,H-14);
+    if(k.tir){ g.fillStyle="#ff9d8f"; g.fillText("Total internal reflection",W-200,H/2+24); }
+    // critical-angle hotspot
+    this.hits=[]; const re=()=>{this.syncAll();this.draw();};
+    if(k.C!==null){ const c=k.C*D2R, ex=cx-150*Math.sin(c), ey=cy-150*Math.cos(c); g.setLineDash([3,5]); g.strokeStyle="rgba(255,157,143,.7)"; g.lineWidth=1.2; g.beginPath(); g.moveTo(cx,cy); g.lineTo(ex,ey); g.stroke(); g.setLineDash([]);
+      g.fillStyle="#1c2026"; g.strokeStyle="#ff9d8f"; g.beginPath(); g.arc(ex,ey,11,0,7); g.fill(); g.stroke(); g.fillStyle="#ff9d8f"; g.font="bold 12px Atkinson Hyperlegible"; g.fillText("C",ex-4,ey+4);
+      this.hits.push({x:ex-12,y:ey-12,w:24,h:24,fn:()=>{this.s.i=Math.round(k.C*10)/10+0.5; re();}}); }
+    // material swatches
+    const MATS=[["Air",1.0],["Water",1.33],["Glass",1.5],["Dense glass",1.73],["Diamond",2.42]];
+    let x1=W-10, x2=W-10; const row=(y,key)=>{ let x=W; g.font="13px Atkinson Hyperlegible"; const ws=MATS.map(m=>g.measureText(m[0]).width+24); x=W-10-ws.reduce((a,b)=>a+b,0);
+      MATS.forEach(([l,n])=>{ x=chip(g,this.hits,x,y,l,Math.abs(this.s[key]-n)<0.005,()=>{this.s[key]=n; re();}); }); };
+    row(10,"n1"); row(H-34,"n2");
+    this.rd.innerHTML=`<table>
+      <tr><td>i</td><td>${s.i.toFixed(1)}°</td></tr>
+      <tr><td>r</td><td>${k.tir?"none":k.r.toFixed(1)+"°"}</td></tr>
+      <tr><td>critical angle C</td><td>${k.C===null?"none (n₁ ≤ n₂)":k.C.toFixed(1)+"°"}</td></tr>
+      <tr><td>n₁ sin i</td><td>${(s.n1*Math.sin(a)).toFixed(3)}</td></tr>
+      <tr><td>angle reflected–refracted</td><td>${k.tir?"–":k.between.toFixed(1)+"°"}</td></tr>
+      <tr><td>speed in medium 2</td><td>${(3/s.n2).toFixed(2)}×10⁸ m/s</td></tr></table>
+      <div class="nat">${k.tir?"No ray gets through: all the light bounces back.":"The ray bends "+(s.n2>s.n1?"towards":s.n2<s.n1?"away from":"neither way from")+" the normal"+(s.n2>s.n1?": it slows down going in.":s.n2<s.n1?": it speeds up going in.":".")}</div>`;
+  }
+}
+
+/* ================= Prism bench ================= */
+function prismPath(A,n,i){
+  const r1=Math.asin(Math.sin(i*D2R)/n)*R2D, r2=A-r1;
+  if(r2<0){ return {r1,r2,ok:false,neg:true}; }
+  const se=n*Math.sin(r2*D2R); if(se>1) return {r1,r2,ok:false,tir:true};
+  const e=Math.asin(se)*R2D; return {r1,r2,e,d:i+e-A,ok:true};
+}
+class PrismBench{
+  constructor(host){
+    this.s={A:60,n:1.5,i:40,disp:false};
+    const {cv,sl,rd}=benchShell(host,"Prism bench","Drag the lamp, or click a point on the curve");
+    this.cv=cv; this.rd=rd; const re=()=>{this.syncAll();this.draw();}; this.re=re; this.hits=[];
+    this.ctrls=[
+      slider(sl,"Refractive index n",1.3,1.9,0.005,()=>this.s.n,v=>{this.s.n=v;re();},v=>v.toFixed(3)),
+      slider(sl,"Fine-tune the angle i",0,89.9,0.1,()=>this.s.i,v=>{this.s.i=v;re();},v=>v.toFixed(1)+"°")];
+    let drag=null;
+    const act=(ev,start)=>{ const r=cv.getBoundingClientRect(), px=ev.clientX-r.left, py=ev.clientY-r.top;
+      if(start){ const h=hitTest(this.hits,px,py); if(h){h.fn();return null;} }
+      const G=this.G; if((start||drag==="g")&&G&&px>=G.x&&px<=G.x+G.w&&py>=G.y-10&&py<=G.y+G.h+10){ this.s.i=Math.round(Math.max(0,Math.min(89.9,(px-G.x)/G.w*90))*10)/10; re(); return "g"; }
+      if((start||drag==="l")&&this.Q&&px<this.Q.x+40){
+        const dIn=Math.atan2(py-this.Q.y,this.Q.x-px); const inc=(dIn-this.nIn)*R2D;
+        this.s.i=Math.round(Math.max(0,Math.min(89.9,Math.abs(inc)))*10)/10; re(); return "l"; }
+      return null; };
+    cv.addEventListener("pointerdown",e=>{ drag=act(e,true); if(drag) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove",e=>{ if(drag) act(e,false); else { const r=cv.getBoundingClientRect(); cv.style.cursor=hitTest(this.hits,e.clientX-r.left,e.clientY-r.top)?"pointer":"crosshair"; } });
+    window.addEventListener("pointerup",()=>drag=null);
+    this.draw();
+  }
+  syncAll(){this.ctrls.forEach(c=>c.sync());}
+  draw(){
+    const {g,W,H}=setupCanvas(this.cv); const s=this.s; g.fillStyle="#090c10"; g.fillRect(0,0,W,H);
+    const h=300, cx=W*0.36, ty=36, ha=s.A/2*D2R; const halfBase=h*Math.tan(ha);
+    const P={x:cx,y:ty}, Lb={x:cx-halfBase,y:ty+h}, Rb={x:cx+halfBase,y:ty+h};
+    g.fillStyle="rgba(120,170,220,.16)"; g.strokeStyle="#9fb4c8"; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(P.x,P.y); g.lineTo(Lb.x,Lb.y); g.lineTo(Rb.x,Rb.y); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle="#aab4bf"; g.font="13px Atkinson Hyperlegible"; g.fillText("A = "+s.A.toFixed(1)+"°",cx-22,ty-10);
+    // screen coords y down. angles measured in math sense with y up -> convert
+    const hit=0.45; const Q={x:P.x+(Lb.x-P.x)*hit,y:P.y+(Lb.y-P.y)*hit};
+    const nIn=-ha; this.Q=Q; this.nIn=nIn; // inward normal angle (y-up)
+    const ray=(n,col,lw)=>{
+      const k=prismPath(s.A,n,s.i); const dIn=nIn+s.i*D2R; const L=170;
+      const S={x:Q.x-L*Math.cos(dIn),y:Q.y+L*Math.sin(dIn)};
+      g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); g.moveTo(S.x,S.y); g.lineTo(Q.x,Q.y); g.stroke();
+      const dR=nIn+k.r1*D2R; const dx=Math.cos(dR), dy=-Math.sin(dR);
+      // intersect with right face P->Rb
+      const ex=Rb.x-P.x, ey=Rb.y-P.y; const den=dx*ey-dy*ex; const t=((P.x-Q.x)*ey-(P.y-Q.y)*ex)/den;
+      const T={x:Q.x+dx*t,y:Q.y+dy*t};
+      g.beginPath(); g.moveTo(Q.x,Q.y); g.lineTo(T.x,T.y); g.stroke();
+      if(k.ok){ const dOut=ha-k.e*D2R; const E={x:T.x+260*Math.cos(dOut),y:T.y-260*Math.sin(dOut)}; g.beginPath(); g.moveTo(T.x,T.y); g.lineTo(E.x,E.y); g.stroke();
+        g.setLineDash([4,5]); g.strokeStyle="rgba(200,200,200,.35)"; g.lineWidth=1; g.beginPath(); g.moveTo(Q.x,Q.y); g.lineTo(Q.x+400*Math.cos(dIn),Q.y-400*Math.sin(dIn)); g.stroke(); g.setLineDash([]); }
+      else if(k.tir){ const ang=Math.atan2(-(dy),dx); const nr=ha; const refl=2*(nr+Math.PI/2)-ang; g.setLineDash([3,4]); g.beginPath(); g.moveTo(T.x,T.y); g.lineTo(T.x+120*Math.cos(refl),T.y-120*Math.sin(refl)); g.stroke(); g.setLineDash([]); }
+      return k;
+    };
+    let k;
+    if(s.disp){ ray(s.n+0.015,"#b07cff",2); ray(s.n-0.015,"#ff5a4f",2); k=prismPath(s.A,s.n,s.i); }
+    else k=ray(s.n,"#ffcc4d",2.4);
+    // normals
+    g.setLineDash([3,4]); g.strokeStyle="#5d6773"; g.lineWidth=1; g.beginPath(); g.moveTo(Q.x-60*Math.cos(nIn),Q.y+60*Math.sin(nIn)); g.lineTo(Q.x+60*Math.cos(nIn),Q.y-60*Math.sin(nIn)); g.stroke(); g.setLineDash([]);
+    // graph delta vs i
+    const gx=W*0.66, gy=56, gw=W*0.31, gh=250; this.G={x:gx,y:gy,w:gw,h:gh}; g.strokeStyle="#4a5360"; g.strokeRect(gx,gy,gw,gh);
+    g.fillStyle="#8b95a1"; g.font="12px Atkinson Hyperlegible"; g.fillText("deviation δ against i",gx+6,gy-8); g.fillText("i: 0° to 90°",gx+gw-70,gy+gh+16);
+    const pts=[]; for(let i=0;i<=90;i+=0.25){ const q=prismPath(s.A,s.n,i); if(q.ok) pts.push([i,q.d]); }
+    if(pts.length){ const dmax=Math.max(...pts.map(p=>p[1])), dmin=Math.min(...pts.map(p=>p[1])); const lo=Math.max(0,dmin-5), hi=dmax+5;
+      const GX=i=>gx+i/90*gw, GY=d=>gy+gh-(d-lo)/(hi-lo)*gh;
+      g.strokeStyle="#4fd1b5"; g.lineWidth=1.8; g.beginPath(); pts.forEach((p,j)=>j?g.lineTo(GX(p[0]),GY(p[1])):g.moveTo(GX(p[0]),GY(p[1]))); g.stroke();
+      g.fillStyle="#8b95a1"; g.fillText(hi.toFixed(0)+"°",gx-30,gy+10); g.fillText(lo.toFixed(0)+"°",gx-30,gy+gh);
+      if(k.ok){ g.fillStyle="#ffcc4d"; g.beginPath(); g.arc(GX(s.i),GY(k.d),5,0,7); g.fill(); } }
+    // lamp at the start of the incoming ray
+    { const dIn=nIn+s.i*D2R, Lx=Q.x-170*Math.cos(dIn), Ly=Q.y+170*Math.sin(dIn); g.fillStyle="#ffcc4d"; g.beginPath(); g.arc(Lx,Ly,8,0,7); g.fill(); g.fillStyle="#1a1a1a"; g.beginPath(); g.arc(Lx,Ly,3,0,7); g.fill(); }
+    // on-figure chips
+    this.hits=[]; let qx=10; g.fillStyle="#8b95a1"; g.font="13px Atkinson Hyperlegible"; g.fillText("Prism angle",qx,H-16); qx+=78;
+    for(const a of [30,45,60,75]) qx=chip(g,this.hits,qx,H-33,a+"°",Math.abs(s.A-a)<0.01,()=>{s.A=a;this.re();});
+    qx+=10; qx=chip(g,this.hits,qx,H-33,s.disp?"White light: split into colours":"Single colour",s.disp,()=>{s.disp=!s.disp;this.re();});
+    const C=Math.asin(1/s.n)*R2D;
+    const disp=s.disp?(()=>{const v=prismPath(s.A,s.n+0.015,s.i), r=prismPath(s.A,s.n-0.015,s.i); return (v.ok&&r.ok)?`<tr><td>δ violet − δ red</td><td>${(v.d-r.d).toFixed(2)}°</td></tr>`:"";})():"";
+    this.rd.innerHTML=`<table>
+      <tr><td>i</td><td>${s.i.toFixed(1)}°</td></tr><tr><td>r₁</td><td>${k.r1.toFixed(1)}°</td></tr>
+      <tr><td>r₂ = A − r₁</td><td>${k.r2.toFixed(1)}°</td></tr><tr><td>e</td><td>${k.ok?k.e.toFixed(1)+"°":"none"}</td></tr>
+      <tr><td>δ = i + e − A</td><td>${k.ok?k.d.toFixed(2)+"°":"–"}</td></tr><tr><td>critical angle</td><td>${C.toFixed(1)}°</td></tr>${disp}</table>
+      <div class="nat">${k.ok?(Math.abs(k.r1-k.r2)<0.8?"The path inside is symmetric: the ray is bent the least it can be.":"Light comes out, bent by "+k.d.toFixed(1)+"°."):"The ray hits the second face too steeply and is trapped inside."}</div>`;
+    this.k=k;
+  }
+}
+
+/* ================= build benches ================= */
+const B={};
+function buildBenches(){
+  B.b1=new OpticBench(document.getElementById("b1"),{title:"Mirror bench",hint:"Drag the object: it stops at the exam positions",view:[-100,40],yr:20,obj:{x:-45,h:5},elems:[{kind:"mirror",type:"concave",fm:15,x:0}],fmax:40,
+    help:"Pick the mirror on the figure. Drag the object and it stops at each standard position, with the image case named in words. Turn on Predict to guess first."});
+  B.b2=new RefrBench(document.getElementById("b2"));
+  B.b3=new PrismBench(document.getElementById("b3"));
+  B.b4=new OpticBench(document.getElementById("b4"),{title:"Lens bench",hint:"Drag the object: it stops at the exam positions",view:[-90,110],yr:20,obj:{x:-60,h:5},elems:[{kind:"lens",type:"convex",fm:20,x:0}],makerIdx:0,fmax:50});
+  B.b5=new OpticBench(document.getElementById("b5"),{title:"Two-lens bench",hint:"Drag lens 2: it stops at the useful spots",view:[-40,160],yr:20,obj:{x:-30,h:4},objFixed:true,elems:[{kind:"lens",type:"convex",fm:20,x:0,fixed:true},{kind:"lens",type:"convex",fm:20,x:50}],fmin:3,fmax:60,noType:true,
+    chips(b,g,cx,re){ b.elems.forEach((e,i)=>{ g.fillStyle="#8b95a1"; g.font="13px Atkinson Hyperlegible"; g.fillText("Lens "+(i+1),cx,27); cx+=48;
+      for(const t of ["convex","concave"]) cx=chip(g,b.hits,cx,10,t==="convex"?"Convex":"Concave",e.type===t,()=>{e.type=t;re();}); cx+=12; }); return cx; }});
+  B.b6=new OpticBench(document.getElementById("b6"),{title:"Instrument bench",hint:"Drag an eyepiece from the tray onto the bench",view:[-20,110],yr:16,obj:{x:-5,h:1.5,inf:false,ang:4},noType:true,names:["Objective","Eyepiece"],elems:[{kind:"lens",type:"convex",fm:4,x:0,fixed:true},{kind:"lens",type:"convex",fm:10,x:40}],fmin:2,fmax:80,trayIdx:1,
+    chips(b,g,cx,re){
+      cx=chip(g,b.hits,cx,10,"Microscope: tiny object",!b.obj.inf,()=>{b.obj.inf=false;b.obj.x=-5;b.elems[0].fm=4;re();});
+      cx=chip(g,b.hits,cx,10,"Telescope: far star",b.obj.inf,()=>{b.obj.inf=true;b.elems[0].fm=60;re();});
+      g.fillStyle="#8b95a1"; g.font="13px Atkinson Hyperlegible"; let tx=b.W-10-4*62-60; g.fillText("Eyepieces",tx,27); tx+=64;
+      for(const f of [5,10,20,25]){ tx=chip(g,b.hits,tx,10,f+" cm",Math.abs(b.elems[1].fm-f)<0.01,(ev,px,py)=>{ b.drag={t:"tray",f,px,py}; b.cv.setPointerCapture&&ev&&b.cv.setPointerCapture(ev.pointerId); }); }
+      return cx; }});
+}
+
+/* ================= bench tasks ================= */
+const near=(a,b,t)=>Math.abs(a-b)<=t;
+function single(b){ const C=b.compute(); return C.out[0]; }
+const TASKS={
+  m1:{b:"b1",setup(b){b.elems[0].type="concave";b.elems[0].fm=15;b.elems[0].x=0;b.obj.x=-60;},
+     check(b){const r=single(b); if(b.elems[0].type!=="concave"||!near(b.elems[0].fm,15,0.01)) return [false,"Use a concave mirror with |f| = 15 cm."];
+       if(!(r.v<0)) return [false,"The image is virtual. Move the object beyond F."]; return near(r.m,-2,0.1)?[true,`m = ${fmt(r.m,2)}: real, inverted, twice the size.`]:[false,`m = ${fmt(r.m,2)}; you need −2.`];},
+     solve(b){this.setup(b);b.obj.x=-22.5;}, bad(b){this.setup(b);b.obj.x=-40;}},
+  m2:{b:"b1",setup(b){b.elems[0].type="concave";b.elems[0].fm=15;b.elems[0].x=0;b.obj.x=-40;},
+     check(b){const r=single(b); if(b.elems[0].type!=="concave"||!near(b.elems[0].fm,15,0.01)) return [false,"Keep the concave mirror at |f| = 15 cm."];
+       return near(r.m,3,0.15)?[true,`m = ${fmt(r.m,2)}: erect, virtual, three times.`]:[false,`m = ${fmt(r.m,2)}; you need +3. The object must be inside F.`];},
+     solve(b){this.setup(b);b.obj.x=-10;}, bad(b){this.setup(b);b.obj.x=-5;}},
+  m3:{b:"b1",setup(b){b.elems[0].type="convex";b.elems[0].fm=20;b.elems[0].x=0;b.obj.x=-60;},
+     check(b){const r=single(b); if(b.elems[0].type!=="convex"||!near(b.elems[0].fm,20,0.01)) return [false,"Use a convex mirror with f = 20 cm."];
+       return near(r.m,0.5,0.02)?[true,`m = ${fmt(r.m,2)} with the object at u = ${fmt(r.u)} cm.`]:[false,`m = ${fmt(r.m,2)}; you need +0.50.`];},
+     solve(b){this.setup(b);b.obj.x=-20;}, bad(b){this.setup(b);b.obj.x=-50;}},
+  r1:{b:"b2",setup(b){Object.assign(b.s,{n1:1.5,n2:1.0,i:20});},
+     check(b){const s=b.s,k=b.calc(); if(!near(s.n1,1.5,0.005)||!near(s.n2,1,0.005)) return [false,"Set n₁ = 1.50 and n₂ = 1.00."];
+       if(!k.tir) return [false,"The ray still refracts out. Increase i."]; return s.i-k.C<=1.5?[true,`i = ${s.i.toFixed(1)}°, just past C = ${k.C.toFixed(1)}°.`]:[false,`TIR, but i is ${(s.i-k.C).toFixed(1)}° above C. Come closer.`];},
+     solve(b){this.setup(b);b.s.i=42.3;}, bad(b){this.setup(b);b.s.i=50;}},
+  r2:{b:"b2",setup(b){Object.assign(b.s,{n1:1.0,n2:1.33,i:10});},
+     check(b){const s=b.s,k=b.calc(); if(!near(s.n1,1,0.005)||!near(s.n2,1.33,0.006)) return [false,"Set n₁ = 1.00 and n₂ = 1.33."];
+       return near(k.r,30,0.6)?[true,`r = ${k.r.toFixed(1)}° at i = ${s.i.toFixed(1)}°. Check: sin i = 1.33 × 0.5.`]:[false,`r = ${k.r.toFixed(1)}°; you need 30°.`];},
+     solve(b){this.setup(b);b.s.i=41.7;}, bad(b){this.setup(b);b.s.i=30;}},
+  r3:{b:"b2",setup(b){Object.assign(b.s,{n1:1.0,n2:1.2,i:60});},
+     check(b){const s=b.s,k=b.calc(); if(!near(s.n1,1,0.005)) return [false,"Medium 1 must be air."]; if(!near(s.i,60,0.6)) return [false,"Keep i at 60°."];
+       if(k.tir) return [false,"No refracted ray."]; return near(k.between,90,1.5)?[true,`Angle = ${k.between.toFixed(1)}° with n₂ = ${s.n2.toFixed(2)}, which is tan 60°.`]:[false,`The angle between them is ${k.between.toFixed(1)}°.`];},
+     solve(b){this.setup(b);b.s.n2=1.73;}, bad(b){this.setup(b);b.s.n2=1.5;}},
+  p1:{b:"b3",setup(b){Object.assign(b.s,{A:60,n:1.5,i:30});},
+     check(b){const s=b.s,k=prismPath(s.A,s.n,s.i); if(!near(s.A,60,0.01)||!near(s.n,1.5,0.003)) return [false,"Set A = 60° and n = 1.50."];
+       if(!k.ok) return [false,"No light emerges."]; return Math.abs(k.r1-k.r2)<0.8?[true,`δ = ${k.d.toFixed(2)}°, the minimum, at i = ${s.i.toFixed(1)}°.`]:[false,`r₁ = ${k.r1.toFixed(1)}°, r₂ = ${k.r2.toFixed(1)}°: not symmetric yet.`];},
+     solve(b){this.setup(b);b.s.i=48.6;}, bad(b){this.setup(b);b.s.i=60;}},
+  p2:{b:"b3",setup(b){Object.assign(b.s,{A:60,n:1.5,i:50});},
+     check(b){const s=b.s,k=prismPath(s.A,s.n,s.i); if(!near(s.A,60,0.01)||!near(s.n,1.5,0.003)) return [false,"Set A = 60° and n = 1.50."];
+       if(!k.ok) return [false,"No light emerges: r₂ is past the critical angle. Increase i slightly."]; return k.e>=84?[true,`e = ${k.e.toFixed(1)}° at i = ${s.i.toFixed(1)}°. The limit is i = 27.9°.`]:[false,`e = ${k.e.toFixed(1)}°: reduce i.`];},
+     solve(b){this.setup(b);b.s.i=28.0;}, bad(b){this.setup(b);b.s.i=27.0;}},
+  p3:{b:"b3",setup(b){Object.assign(b.s,{A:60,n:1.6,i:40});},
+     check(b){const s=b.s,k=prismPath(s.A,s.n,s.i); if(!near(s.A,60,0.01)) return [false,"Keep A = 60°."]; if(!k.ok) return [false,"No light emerges."];
+       if(Math.abs(k.r1-k.r2)>=0.8) return [false,"Not at minimum deviation yet."]; return near(k.d,30,0.6)?[true,`δm = ${k.d.toFixed(2)}° with n = ${s.n.toFixed(3)}.`]:[false,`δm = ${k.d.toFixed(2)}°. Change n.`];},
+     solve(b){this.setup(b);b.s.n=1.415;b.s.i=45.0;}, bad(b){this.setup(b);b.s.n=1.5;b.s.i=48.6;}},
+  l1:{b:"b4",setup(b){b.maker.on=false;b.elems[0].type="convex";b.elems[0].fm=20;b.elems[0].x=0;b.obj.x=-60;},
+     check(b){const r=single(b); if(b.maker.on||b.elems[0].type!=="convex"||!near(b.elems[0].fm,20,0.01)) return [false,"Use the convex lens with f = 20 cm (maker off)."];
+       return near(r.m,-2,0.1)?[true,`m = ${fmt(r.m,2)} with u = ${fmt(r.u)} cm, v = ${fmt(r.v)} cm.`]:[false,`m = ${fmt(r.m,2)}; you need −2.`];},
+     solve(b){this.setup(b);b.obj.x=-30;}, bad(b){this.setup(b);b.obj.x=-50;}},
+  l2:{b:"b4",setup(b){b.maker.on=false;b.elems[0].type="concave";b.elems[0].fm=30;b.elems[0].x=0;b.obj.x=-20;},
+     check(b){const r=single(b); if(b.maker.on||b.elems[0].type!=="concave"||!near(b.elems[0].fm,30,0.01)) return [false,"Use the concave lens with |f| = 30 cm."];
+       return near(r.m,1/3,0.015)?[true,`m = ${fmt(r.m,2)} with the object at u = ${fmt(r.u)} cm.`]:[false,`m = ${fmt(r.m,2)}; you need +0.33.`];},
+     solve(b){this.setup(b);b.obj.x=-60;}, bad(b){this.setup(b);b.obj.x=-30;}},
+  l3:{b:"b4",setup(b){Object.assign(b.maker,{on:true,n:1.5,R1:30,R2:-30,nm:1});},
+     check(b){const M=b.maker,f=b.fOf(b.elems[0]); if(!M.on) return [false,"Tick \"Build from n, R₁, R₂\"."]; if(!near(M.n,1.5,0.005)||M.nm!==1) return [false,"Use n = 1.50 in air."];
+       if(!(M.R1>0&&M.R2<0&&near(M.R1,-M.R2,0.01))) return [false,"Equiconvex means R₁ = −R₂ with R₁ > 0."]; return near(f,15,0.5)?[true,`f = ${fmt(f)} cm with R = ${M.R1} cm.`]:[false,`f = ${fmt(f)} cm. Adjust R.`];},
+     solve(b){this.setup(b);b.maker.R1=15;b.maker.R2=-15;}, bad(b){this.setup(b);}},
+  c1:{b:"b5",setup(b){b.elems[0].fm=20;b.elems[0].type="convex";b.elems[1].fm=20;b.elems[1].type="convex";b.elems[1].x=50;},
+     check(b){const C=b.compute(); if(!(near(b.fOf(b.elems[0]),20,0.01)&&near(b.fOf(b.elems[1]),20,0.01))) return [false,"Both lenses must be +20 cm."];
+       return Math.abs(1/C.last.v)<0.003?[true,`Parallel rays out with lens 2 at ${fmt(b.elems[1].x)} cm: it sits at its focus beyond the first image at +60 cm.`]:[false,`Final v = ${fmt(C.last.v)} cm: not yet at infinity.`];},
+     solve(b){this.setup(b);b.elems[1].x=80;}, bad(b){this.setup(b);b.elems[1].x=70;}},
+  c2:{b:"b5",setup(b){b.elems[1].x=50;},
+     check(b){const d=b.elems[1].x-b.elems[0].x; if(d>0.5) return [false,"Put the lenses in contact (separation under 0.5 cm)."];
+       const f1=b.fOf(b.elems[0]),f2=b.fOf(b.elems[1]); const F=1/(1/f1+1/f2-d/(f1*f2)); return near(F,10,0.3)?[true,`F = ${fmt(F)} cm.`]:[false,`F = ${fmt(F)} cm; you need +10.`];},
+     solve(b){this.setup(b);b.elems[0].fm=20;b.elems[0].type="convex";b.elems[1].fm=20;b.elems[1].type="convex";b.elems[1].x=0;}, bad(b){this.setup(b);b.elems[0].fm=20;b.elems[1].fm=20;b.elems[1].x=0;b.elems[1].type="concave";}},
+  c3:{b:"b5",setup(b){b.elems[0].fm=20;b.elems[0].type="convex";b.elems[1].fm=20;b.elems[1].type="convex";b.elems[1].x=50;},
+     check(b){const C=b.compute(); if(!(near(b.fOf(b.elems[0]),20,0.01)&&near(b.fOf(b.elems[1]),20,0.01))) return [false,"Both lenses must be +20 cm."];
+       if(!(isFinite(C.last.v)&&C.last.v>0)) return [false,"The final image is not real."]; return C.mt>0?[true,`Real, erect: total m = ${fmt(C.mt,2)}.`]:[false,`Real but inverted (m = ${fmt(C.mt,2)}).`];},
+     solve(b){this.setup(b);b.elems[1].x=100;}, bad(b){this.setup(b);b.elems[1].x=50;}},
+  i1:{b:"b6",setup(b){b.obj.inf=true;b.elems[0].fm=60;b.elems[1].fm=20;b.elems[1].x=90;},
+     check(b){if(!b.obj.inf) return [false,"Choose Telescope: far star."]; if(!near(b.elems[0].fm,60,0.01)) return [false,"Objective must be 60 cm."];
+       const d=b.elems[1].x-b.elems[0].x, fe=b.elems[1].fm; if(Math.abs(d-(60+fe))>0.3) return [false,`Separation ${d.toFixed(1)} cm; normal adjustment needs fₒ + fₑ = ${(60+fe).toFixed(1)} cm.`];
+       const M=Math.abs(b.angMag()); return near(M,6,0.2)?[true,`|M| = ${M.toFixed(2)}, tube ${d.toFixed(1)} cm.`]:[false,`|M| = ${M.toFixed(2)}; you need 6.`];},
+     solve(b){this.setup(b);b.elems[1].fm=10;b.elems[1].x=70;}, bad(b){this.setup(b);}},
+  i2:{b:"b6",setup(b){b.obj.inf=false;b.obj.x=-5;b.elems[0].fm=4;b.elems[1].fm=10;b.elems[1].x=40;},
+     check(b){if(b.obj.inf) return [false,"Choose Microscope: tiny object."]; if(!near(b.elems[0].fm,4,0.01)||!near(b.elems[1].fm,10,0.01)) return [false,"Use fₒ = 4 cm and fₑ = 10 cm."];
+       if(!near(b.obj.x,-5,0.05)) return [false,"Keep the object 5 cm in front of the objective."];
+       const C=b.compute(); return near(C.last.v,-25,1.5)?[true,`Final image at ${fmt(C.last.v)} cm; |M| = ${Math.abs(C.mt).toFixed(1)}.`]:[false,`Final image at v = ${fmt(C.last.v)} cm.`];},
+     solve(b){this.setup(b);b.elems[1].x=27.1;}, bad(b){this.setup(b);b.elems[1].x=35;}},
+};
+
+/* ================= progress & problems ================= */
+const KEY="rayOpticsBench.v1"; let ST={topic:-1,solved:{}}; let testing=false;
+try{ ST=Object.assign(ST,JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+const save=()=>{ if(!testing) try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){} };
+const sections=[...document.querySelectorAll("section.topic[data-title]")];
+function parseNum(t){ t=(t||"").trim().replace("−","-").replace(/\s/g,""); if(/^-?\d+\/\d+$/.test(t)){const [a,b]=t.split("/");return +a/ +b;} return parseFloat(t); }
+function checkNum(p,val){ const a=parseFloat(p.dataset.ans), tol=parseFloat(p.dataset.tol); return Number.isFinite(val)&&Math.abs(val-a)<=tol; }
+function markSolved(p){ p.classList.add("done"); if(!ST.solved[p.dataset.id]){ST.solved[p.dataset.id]=true;save();renderToc();} }
+function initProblems(){
+  sections.forEach((s,ti)=>s.querySelectorAll(".prob").forEach((p,pi)=>{
+    p.dataset.id="t"+ti+"p"+pi;
+    if(ST.solved[p.dataset.id]) p.classList.add("done");
+    const tag=el("span",{class:"tag"},p.dataset.task?"Bench":"");
+    if(p.dataset.task){
+      const q=p.querySelector(".q"); q.prepend(tag);
+      const row=el("div",{class:"row"}); const ld=el("button",{class:"b"},"Load the starting setup"); const ck=el("button",{class:"b go"},"Check my bench"); const fb=el("span",{class:"fb"});
+      row.append(ld,ck,fb); p.appendChild(row);
+      const T=TASKS[p.dataset.task], bench=B[T.b];
+      ld.onclick=()=>{T.setup(bench);bench.syncAll();bench.draw();fb.textContent="Starting setup loaded.";fb.className="fb";};
+      ck.onclick=()=>{const [ok,msg]=T.check(bench);fb.textContent=msg;fb.className="fb "+(ok?"ok":"no");if(ok)markSolved(p);};
+    } else {
+      const row=p.querySelector(".row"); const ck=el("button",{class:"b go"},"Check"); const fb=el("span",{class:"fb"}); row.append(ck,fb);
+      const inp=row.querySelector("input");
+      const go=()=>{const v=parseNum(inp.value); if(!Number.isFinite(v)){fb.textContent="Enter a number.";fb.className="fb no";return;}
+        if(checkNum(p,v)){fb.textContent="Correct.";fb.className="fb ok";markSolved(p);} else {fb.textContent="Not yet. Check signs and units.";fb.className="fb no";}};
+      ck.onclick=go; inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+    }
+  }));
+}
+function renderToc(){
+  const toc=document.getElementById("toc"); toc.innerHTML="";
+  sections.forEach((s,i)=>{ const ps=s.querySelectorAll(".prob"); const done=[...ps].filter(p=>ST.solved[p.dataset.id]).length;
+    const b=el("button",{class:"topic"+(ST.topic===i?" on":"")},`${s.dataset.title}<small>${s.dataset.short}, ${done} of ${ps.length} solved</small><div class="bar"><i style="width:${ps.length?done/ps.length*100:0}%"></i></div>`);
+    b.querySelector("small").innerHTML=`${s.dataset.short}<br>${done} of ${ps.length} solved`;
+    b.onclick=()=>show(i); toc.appendChild(b); });
+}
+function show(i){
+  ST.topic=i; save();
+  document.querySelectorAll("section.topic").forEach(s=>s.classList.remove("on"));
+  if(i<0) document.getElementById("intro").classList.add("on"); else sections[i].classList.add("on");
+  renderToc(); window.scrollTo(0,0);
+  Object.values(B).forEach(b=>b.draw()); Object.values(TUT).forEach(t=>t.draw());
+  document.querySelectorAll(".hsbox").forEach(x=>x.__put&&x.__put());
+}
+function buildPagers(){
+  sections.forEach((s,i)=>{ const pg=s.querySelector(".pager"); pg.innerHTML="";
+    const back=el("button",{class:"b"},i===0?"Back to the start":"Back: "+sections[i-1].dataset.title); back.onclick=()=>show(i-1);
+    pg.appendChild(back);
+    if(i<sections.length-1){ const nx=el("button",{class:"b go"},"Next: "+sections[i+1].dataset.title); nx.onclick=()=>show(i+1); pg.appendChild(nx); }
+    else pg.appendChild(el("span",{class:"unit"},"That is the whole chapter."));
+  });
+}
+
+/* ================= photo hotspots ================= */
+const HOTSPOTS={
+  pencil:[
+    {x:.47,y:.72,n:1,t:"The tip under water sends light up towards the surface.",bench:{n1:1.33,n2:1.0,i:30},
+     rays:[[[.36,.79],[.5,.47]],[[.5,.47],[.98,.12]],[{d:1},[.5,.47],[.40,.66]]]},
+    {x:.5,y:.47,n:2,t:"At the water surface the ray speeds up and bends away from the normal. That bend is the whole trick.",bench:{n1:1.33,n2:1.0,i:30},
+     rays:[[{d:1},[.5,.30],[.5,.64]],[[.36,.79],[.5,.47]],[[.5,.47],[.98,.12]]]},
+    {x:.85,y:.18,n:3,t:"Your eye traces the bent ray straight back. It sees the tip higher than it is (dashed), so the pencil looks snapped.",bench:{n1:1.33,n2:1.0,i:30},
+     rays:[[[.5,.47],[.98,.12]],[{d:1},[.5,.47],[.40,.66]],[{d:1},[.36,.79],[.40,.66]]]}],
+  fibre:[
+    {x:.11,y:.53,n:1,t:"Light enters the end face at a small angle and bends into the glass core.",bench:{n1:1.0,n2:1.5,i:30},
+     rays:[[[.0,.42],[.11,.53]],[[.11,.53],[.2,.5]]]},
+    {x:.3,y:.52,n:2,t:"Inside, the ray hits the wall at a steep angle, more than the critical angle. All of it bounces back in, again and again.",bench:{n1:1.5,n2:1.0,i:60},
+     rays:[[[.11,.53],[.2,.5],[.29,.56],[.38,.5],[.47,.56],[.56,.5],[.65,.56]]]},
+    {x:.95,y:.54,n:3,t:"Almost no light leaks out of the sides, so the far end glows. That is how a fibre carries a signal.",bench:{n1:1.5,n2:1.0,i:75},
+     rays:[[[.65,.56],[.74,.5],[.83,.56],[.92,.5],[.96,.54]]]}],
+  mirage:[
+    {x:.5,y:.12,n:1,t:"Light from the sky heads down towards the road at a very shallow angle.",bench:{n1:1.33,n2:1.0,i:40},
+     rays:[[[.45,.05],[.62,.80]]]},
+    {x:.66,y:.85,n:2,t:"Near the hot road each layer of air is a little thinner. The ray bends more and more until it skims a layer and turns back up, like total internal reflection.",bench:{n1:1.33,n2:1.0,i:50},
+     rays:[[[.45,.05],[.62,.80],[.66,.86],[.70,.80],[.92,.62]]]},
+    {x:.94,y:.62,n:3,t:"Your eye traces the light straight back to the road (dashed). You see a patch of sky on the road, and it looks like water.",bench:{n1:1.33,n2:1.0,i:50},
+     rays:[[[.70,.80],[.92,.62]],[{d:1},[.70,.80],[.55,.92]]]}]
+};
+function initHotspots(){
+  document.querySelectorAll("figure img").forEach(img=>{
+    const key=Object.keys(HOTSPOTS).find(k=>img.getAttribute("src").includes(k)); if(!key) return;
+    const box=el("div",{class:"hsbox"}); img.parentNode.insertBefore(box,img); box.appendChild(img);
+    const cv=el("canvas"); box.appendChild(cv); const cap=img.closest("figure").querySelector("figcaption");
+    const note=el("div",{class:"hsnote"},"Tap the numbered dots on the photo to follow the light."); cap.insertBefore(note,cap.querySelector(".lic"));
+    const place=()=>{ const nw=img.naturalWidth||1, nh=img.naturalHeight||1, W=300, H=img.clientHeight||300; const sc=Math.max(W/nw,H/nh);
+      const ox=(W-nw*sc)/2, oy=(H-nh*sc)/2; return (fx,fy)=>[ox+fx*nw*sc, oy+fy*nh*sc]; };
+    const dots=[];
+    const pick=(h,d)=>{ dots.forEach(x=>x.classList.remove("on")); d.classList.add("on");
+      const P=place(); const dpr=window.devicePixelRatio||1; cv.width=300*dpr; cv.height=(img.clientHeight||300)*dpr; cv.style.height=(img.clientHeight||300)+"px";
+      const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.lineWidth=2.4;
+      for(const r of h.rays){ const dash=r[0].d; const pts=dash?r.slice(1):r; g.setLineDash(dash?[5,4]:[]); g.strokeStyle=dash?"rgba(255,255,255,.85)":"#ffcc4d";
+        g.beginPath(); pts.forEach((q,j)=>{ const [x,y]=P(q[0],q[1]); j?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke();
+        if(!dash&&pts.length>1){ const [x0,y0]=P(...pts[0]),[x1,y1]=P(...pts[1]); g.fillStyle="#ffcc4d"; arrowHead(g,(x0+x1)/2,(y0+y1)/2,Math.atan2(y1-y0,x1-x0),8); } }
+      note.innerHTML=""; note.append(el("div",{},"<b>"+h.n+".</b> "+h.t));
+      const go=el("button",{class:"b"},"Try this ray on the boundary bench"); go.onclick=()=>{ const b=B.b2; Object.assign(b.s,h.bench); b.syncAll(); b.draw(); document.getElementById("b2").scrollIntoView({behavior:"smooth",block:"center"}); };
+      note.append(el("br"),go); };
+    const put=()=>{ const P=place(); dots.forEach((d,i)=>{ const [x,y]=P(HOTSPOTS[key][i].x,HOTSPOTS[key][i].y); d.style.left=x+"px"; d.style.top=y+"px"; }); };
+    HOTSPOTS[key].forEach(h=>{ const d=el("button",{class:"hsdot","aria-label":"Hotspot "+h.n},String(h.n)); d.onclick=()=>pick(h,d); box.appendChild(d); dots.push(d); });
+    box.style.height="auto"; if(img.complete) put(); else img.addEventListener("load",put);
+    window.addEventListener("resize",put);
+    box.__put=put;
+  });
+}
+
+
+/* ================= step-by-step tutorials ================= */
+const TUT={}, TUTS={};
+const tEase=p=>1-Math.pow(1-p,3);
+function tLine(g,pts,col,w=2.2,dash){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();pts.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);}
+function tRay(g,a,b,col="#ffcc4d",dash){tLine(g,[a,b],col,2.2,dash?[6,5]:null); if(!dash){g.fillStyle=col;arrowHead(g,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[1]-a[1],b[0]-a[0]),8);}}
+function tText(g,t,x,y,col="#e3e7ec",size=15,align="left"){g.font=size+"px Atkinson Hyperlegible, sans-serif";g.fillStyle=col;g.textAlign=align;g.fillText(t,x,y);g.textAlign="left";}
+function tArc(g,c,r,a,b,col="#9aa5b1"){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([]);g.beginPath();g.arc(c[0],c[1],r,a,a+d,d<0);g.stroke();return a+d/2;}
+const tAdd=(p,v,s)=>[p[0]+v[0]*s,p[1]+v[1]*s];
+const tAng=v=>Math.atan2(v[1],v[0]);
+const tDeg=(u,v)=>Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/Math.hypot(...u)/Math.hypot(...v))))*R2D;
+function tMirror(g,c,t,half){const a=tAdd(c,t,-half),b=tAdd(c,t,half);tLine(g,[a,b],"#c9d2dc",4);
+  const n=[t[1],-t[0]]; g.strokeStyle="#6b7480";g.lineWidth=1.2; for(let s=-half+8;s<=half;s+=14){const p=tAdd(c,t,s);g.beginPath();g.moveTo(...p);const q=tAdd(tAdd(p,n,-9),t,-6);g.lineTo(...q);g.stroke();}}
+function tArrow(g,x,y0,h,col,dash){tLine(g,[[x,y0],[x,y0-h]],col,2.6,dash?[5,4]:null);g.fillStyle=col;arrowHead(g,x,y0-h,h>0?-Math.PI/2:Math.PI/2,9);}
+function tLens(g,x,y0,half,col="#4fd1b5"){tLine(g,[[x,y0-half],[x,y0+half]],col,2.4);g.fillStyle=col;arrowHead(g,x,y0-half,-Math.PI/2,9);arrowHead(g,x,y0+half,Math.PI/2,9);}
+function tEye(g,x,y,ang){g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle="#e3e7ec";g.lineWidth=1.6;g.beginPath();g.moveTo(-14,0);g.quadraticCurveTo(0,-10,14,0);g.quadraticCurveTo(0,10,-14,0);g.stroke();g.fillStyle="#e3e7ec";g.beginPath();g.arc(0,0,3.5,0,7);g.fill();g.restore();}
+
+class Tutorial{
+  constructor(host,spec){
+    this.host=host;this.s=spec;this.k=0;this.p=1;this.mode="build";this.hits=[];this.pick=null;this.tok=0;
+    host.classList.add("bench","tut");
+    const head=el("div",{class:"head"});head.append(el("b",{},spec.title),el("span",{},"Click the figure for the next step"));
+    this.cv=el("canvas");
+    const foot=el("div",{class:"tutfoot"});this.say=el("p",{class:"say"});this.count=el("span",{class:"unit"});
+    const row=el("div",{class:"row"});
+    this.bBack=el("button",{class:"b"},"Back");this.bNext=el("button",{class:"b go"},"Next step");
+    this.bAgain=el("button",{class:"b"},"Start again");this.bTry=el("button",{class:"b"},"Now you try");
+    row.append(this.bBack,this.bNext,this.bAgain,this.bTry,this.count);foot.append(this.say,row);host.append(head,this.cv,foot);
+    this.bBack.onclick=()=>this.go(this.k-1,true);this.bNext.onclick=()=>this.go(this.k+1);
+    this.bAgain.onclick=()=>{this.mode="build";this.go(0,true);};
+    this.bTry.onclick=()=>{this.mode="try";this.pick=null;this.draw();};
+    this.cv.addEventListener("click",ev=>{const r=this.cv.getBoundingClientRect();const x=(ev.clientX-r.left)*900/r.width,y=(ev.clientY-r.top)*330/r.height;
+      if(this.mode==="try"){const h=hitTest(this.hits,x,y);if(h)h.fn();}else this.go(this.k+1);});
+    this.draw();
+  }
+  get last(){return this.s.steps.length-1;}
+  P(j){return j<this.k?1:j>this.k?0:tEase(this.p);}
+  go(k,instant){
+    this.mode="build"; k=Math.max(0,Math.min(this.last,k)); const fwd=k>this.k; this.k=k; this.p=1; const my=++this.tok;
+    if(fwd&&!instant&&!testing){ this.p=0; const t0=performance.now();
+      const tick=now=>{ if(my!==this.tok) return; this.p=Math.min(1,(now-t0)/650); this.draw(); if(this.p<1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); }
+    this.draw();
+  }
+  choose(i){this.pick=i;this.draw();}
+  draw(){
+    const {g,W}=setupCanvas(this.cv); const sc=W/900; g.scale(sc,sc);
+    g.fillStyle="#090c10";g.fillRect(0,0,900,330); this.hits=[];
+    if(this.mode==="build"){
+      for(let j=0;j<=this.k;j++){ g.save(); g.globalAlpha=this.P(j); this.s.steps[j].draw(g,this); g.restore(); }
+      this.say.textContent=this.s.steps[this.k].say;
+      this.count.textContent="Step "+(this.k+1)+" of "+this.s.steps.length;
+      this.bBack.disabled=this.k===0; this.bNext.disabled=this.k===this.last;
+      this.bTry.style.display=this.k===this.last?"":"none"; this.bNext.style.display=this.k===this.last?"none":"";
+    } else {
+      const T=this.s.tryIt; T.draw(g,this);
+      T.opts.forEach((o,i)=>chip(g,this.hits,o.x,o.y,o.label,this.pick===i,()=>this.choose(i)));
+      let msg="Now you try. "+T.q;
+      if(this.pick!==null){ const o=T.opts[this.pick]; msg+=" "+(this.isRight(this.pick)?"Right. "+T.why:"Not quite. Use the same trick again and click another answer."); }
+      this.say.textContent=msg; this.count.textContent="";
+      this.bBack.disabled=false; this.bNext.style.display="none"; this.bTry.style.display="none";
+      this.bBack.onclick=()=>{ if(this.mode==="try"){this.mode="build";this.draw();} else this.go(this.k-1,true); };
+    }
+  }
+  isRight(i){ return Math.abs(this.s.tryIt.opts[i].v-this.s.tryIt.answer())<0.05; }
+}
+
+/* ---- 1. rotating a plane mirror ---- */
+(function(){
+  const P0=[450,255], I=35*D2R, TH=15;
+  const geo=th=>{ const t=th*D2R, d=[Math.sin(I),Math.cos(I)], n=[Math.sin(t),-Math.cos(t)], dn=d[0]*n[0]+d[1]*n[1];
+    return {d,n,tan:[Math.cos(t),Math.sin(t)],r:[d[0]-2*dn*n[0],d[1]-2*dn*n[1]],inc:tDeg([-d[0],-d[1]],n)}; };
+  TUTS.mturn={title:"Turn a plane mirror by θ: the reflected ray turns by 2θ",
+    value:()=>tDeg(geo(0).r,geo(TH).r), expect:30,
+    steps:[
+      {say:"A ray of light hits a flat mirror.",
+       draw(g,T){ const G=geo(TH*T.P(2)); tMirror(g,P0,G.tan,190); tRay(g,tAdd(P0,G.d,-200),P0); }},
+      {say:"Draw the normal (dashed, at right angles to the mirror). The ray comes in at 35° to it and leaves at 35° on the other side.",
+       draw(g,T){ const G=geo(TH*T.P(2)), G0=geo(0); tLine(g,[P0,tAdd(P0,G.n,190)],"#9aa5b1",1.4,[5,4]);
+         const faded=T.k>=2; g.globalAlpha*=faded?0.45:1; tRay(g,P0,tAdd(P0,G0.r,200),faded?"#c9a43c":"#ffcc4d");
+         if(T.k<3){ const up=tAng(G0.n); tArc(g,P0,58,tAng([-G0.d[0],-G0.d[1]]),up); tText(g,"35°",P0[0]-58,P0[1]-62,"#9aa5b1",14);
+           tArc(g,P0,58,up,tAng(G0.r)); tText(g,"35°",P0[0]+30,P0[1]-62,"#9aa5b1",14);} }},
+      {say:"Now turn the mirror by θ = 15°. The normal is stuck to the mirror, so it turns by 15° too. The faint ray is where the light used to go.",
+       draw(g,T){ const G=geo(TH*T.P(2)); tLine(g,[P0,[P0[0],P0[1]-190]],"#6b7480",1.2,[3,5]);
+         const m=tArc(g,P0,150,-Math.PI/2,tAng(G.n),"#4fd1b5"); tText(g,"θ = 15°",P0[0]+150*Math.cos(m)+40,P0[1]+150*Math.sin(m)+4,"#4fd1b5",14); }},
+      {say:"The incoming ray did not move, but the normal did. So the angle of incidence is now 35° + 15° = 50°, and the ray must leave at 50° on the other side of the new normal.",
+       draw(g,T){ const G=geo(TH); tRay(g,P0,tAdd(P0,G.r,220)); const nA=tAng(G.n);
+         tArc(g,P0,70,tAng([-G.d[0],-G.d[1]]),nA,"#e3e7ec"); tText(g,G.inc.toFixed(0)+"°",P0[0]-40,P0[1]-78,"#e3e7ec",14);
+         const m=tArc(g,P0,70,nA,tAng(G.r),"#e3e7ec"); tText(g,G.inc.toFixed(0)+"°",P0[0]+70*Math.cos(m)+6,P0[1]+70*Math.sin(m),"#e3e7ec",14); }},
+      {say:"Compare the old and new reflected rays. The angle between them is 30°: twice the mirror's turn. Turn a mirror by θ and the reflected ray turns by 2θ.",
+       draw(g,T){ const G0=geo(0),G=geo(TH); const m=tArc(g,P0,175,tAng(G0.r),tAng(G.r),"#ffcc4d");
+         tText(g,"2θ = "+tDeg(G0.r,G.r).toFixed(0)+"°",P0[0]+175*Math.cos(m)+10,P0[1]+175*Math.sin(m),"#ffcc4d",17); }}
+    ],
+    tryIt:{q:"A mirror is turned by 20° while the light stays put. Click on the figure: by how much does the reflected ray turn?",
+      answer:()=>tDeg(geo(0).r,(()=>{const t=20*D2R,d=[Math.sin(I),Math.cos(I)],n=[Math.sin(t),-Math.cos(t)],dn=d[0]*n[0]+d[1]*n[1];return [d[0]-2*dn*n[0],d[1]-2*dn*n[1]];})()),
+      why:"The normal turns 20°, the angle of incidence grows by 20°, and the ray leaves 20° further round on the other side too: 40° in all.",
+      opts:[{label:"20°",v:20,x:620,y:60},{label:"40°",v:40,x:690,y:60},{label:"60°",v:60,x:760,y:60}],
+      draw(g){ const t=20*D2R; tMirror(g,P0,[Math.cos(t),Math.sin(t)],190); tLine(g,[[P0[0]-190,P0[1]],[P0[0]+190,P0[1]]],"#6b7480",1.2,[3,5]);
+        tRay(g,tAdd(P0,[Math.sin(I),Math.cos(I)],-200),P0); tText(g,"mirror turned by 20°",120,300,"#9aa5b1",14); }}
+  };
+})();
+
+/* ---- 2. apparent depth ---- */
+(function(){
+  const N=4/3, D=12, PX=12, SY=150, CX=300, R=12*D2R;
+  const coin=[CX,SY+D*PX], I=Math.asin(N*Math.sin(R)), S=[CX+D*PX*Math.tan(R),SY];
+  const dApp=(S[0]-CX)/Math.tan(I)/PX;
+  TUTS.adepth={title:"Apparent depth: draw the ray your eye uses",
+    value:()=>D/N, expect:9,
+    steps:[
+      {say:"A coin lies 12 cm deep in water (n = 4/3). You look at it from almost straight above.",
+       draw(g){ g.fillStyle="rgba(79,209,181,.12)";g.fillRect(60,SY,780,170); tLine(g,[[60,SY],[840,SY]],"#4fd1b5",2);
+         tText(g,"water, n = 4/3",700,SY+24,"#4fd1b5",14); g.fillStyle="#ffcc4d";g.beginPath();g.ellipse(coin[0],coin[1],16,5,0,0,7);g.fill(); tText(g,"coin",coin[0]+24,coin[1]+5,"#e3e7ec",14);
+         tLine(g,[[200,SY],[200,coin[1]]],"#9aa5b1",1.2); tText(g,"12 cm",148,(SY+coin[1])/2+5,"#9aa5b1",14); }},
+      {say:"Light leaves the coin. Follow one ray that goes up at a small angle r to the vertical.",
+       draw(g){ tLine(g,[[S[0],SY-130],[S[0],SY+120]],"#6b7480",1.2,[4,4]); tRay(g,coin,S); tText(g,"r",S[0]-14,SY+50,"#9aa5b1",15); }},
+      {say:"At the surface the ray goes from water into air, so it bends away from the normal: the angle in air, i, is bigger than r (sin i = n sin r).",
+       draw(g){ const E=tAdd(S,[Math.sin(I),-Math.cos(I)],125); tRay(g,S,E); tEye(g,E[0]+6,E[1]-8,-Math.PI/2+I); tText(g,"i",S[0]+8,SY-100,"#9aa5b1",15); }},
+      {say:"Your eye cannot see the bend. It traces the ray straight back (dashed) until it meets the line above the coin. That is where the coin seems to be.",
+       draw(g){ const Q=[CX,SY+dApp*PX]; tRay(g,S,Q,"#e3e7ec",true); tLine(g,[[CX,SY],[CX,coin[1]]],"#6b7480",1,[2,4]);
+         g.strokeStyle="#4fd1b5";g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.ellipse(Q[0],Q[1],16,5,0,0,7);g.stroke();g.setLineDash([]); tText(g,"image",Q[0]-70,Q[1]+5,"#4fd1b5",14); }},
+      {say:"Both triangles have the same width x on the surface. So x = d tan r = d′ tan i, and for a near-vertical view tan ≈ sin, giving d′ = d / n = 12 ÷ 4/3 = 9 cm. The coin looks 3 cm higher.",
+       draw(g){ tLine(g,[[CX,SY-6],[S[0],SY-6]],"#e3e7ec",1.2); tText(g,"x",(CX+S[0])/2-3,SY-12,"#e3e7ec",14);
+         tLine(g,[[400,SY],[400,SY+dApp*PX]],"#4fd1b5",1.6); tText(g,"d′ = d / n = "+(D/N).toFixed(0)+" cm",410,SY+dApp*PX/2+5,"#4fd1b5",16); }}
+    ],
+    tryIt:{q:"A dot is under a glass block 6 cm thick (n = 1.5), seen from straight above. Click the depth at which it appears.",
+      answer:()=>6/1.5, why:"Same trick: d′ = d / n = 6 ÷ 1.5 = 4 cm, so the dot looks 2 cm raised.",
+      opts:[2,4,5].map(v=>({label:v+" cm deep",v,x:470,y:70+v*36-12})),
+      draw(g){ g.fillStyle="rgba(201,210,220,.12)";g.fillRect(150,70,500,216);tLine(g,[[150,70],[650,70]],"#c9d2dc",2); tText(g,"glass, n = 1.5",160,92,"#9aa5b1",14);
+        [2,4,5].forEach(v=>tLine(g,[[330,70+v*36],[460,70+v*36]],"#6b7480",1,[3,4]));
+        g.fillStyle="#ffcc4d";g.beginPath();g.arc(390,286,6,0,7);g.fill(); tText(g,"dot, 6 cm deep",404,282,"#e3e7ec",14); tEye(g,390,40,0); }}
+  };
+})();
+
+/* ---- 3. minimum deviation ---- */
+(function(){
+  const A=60, Nn=Math.SQRT2, AP=[450,48], HT=240, half=HT*Math.tan(A/2*D2R), YB=AP[1]+HT, Y=198;
+  const xL=AP[0]-(Y-AP[1])*Math.tan(A/2*D2R), xR=2*AP[0]-xL, nR=[Math.cos(A/2*D2R),-Math.sin(A/2*D2R)], nL=[-nR[0],nR[1]];
+  const out=n=>{ const ci=nR[0], st=n*Math.sin(Math.acos(ci)), ct=Math.sqrt(1-st*st), k=n*ci-ct; return [n-k*nR[0],-k*nR[1]]; };
+  const dmin=n=>2*Math.asin(n*Math.sin(A/2*D2R))*R2D-A;
+  TUTS.mindev={title:"Minimum deviation: the path is symmetric",
+    value:()=>tDeg(out(Nn),[out(Nn)[0],-out(Nn)[1]]), expect:30,
+    steps:[
+      {say:"An equilateral prism: apex angle A = 60°, refractive index n = √2 ≈ 1.41.",
+       draw(g){ g.fillStyle="rgba(79,209,181,.10)";g.beginPath();g.moveTo(...AP);g.lineTo(AP[0]+half,YB);g.lineTo(AP[0]-half,YB);g.closePath();g.fill();g.strokeStyle="#4fd1b5";g.lineWidth=2;g.stroke();
+         tText(g,"A = 60°",AP[0]-26,AP[1]+68,"#9aa5b1",14); }},
+      {say:"At minimum deviation the ray goes through the prism symmetrically, so inside it runs parallel to the base.",
+       draw(g){ tRay(g,[xL,Y],[xR,Y]); }},
+      {say:"Draw the normals to the two faces. By symmetry the two inside angles are equal and add up to A, so r = A/2 = 30° at each face.",
+       draw(g){ [[[xL,Y],nL],[[xR,Y],nR]].forEach(([p,n])=>tLine(g,[tAdd(p,n,-70),tAdd(p,n,70)],"#9aa5b1",1.3,[5,4]));
+         tText(g,"30°",xL+26,Y+20,"#e3e7ec",14); tText(g,"30°",xR-50,Y+20,"#e3e7ec",14); }},
+      {say:"Snell's law at the first face: sin i = n sin r = √2 × 0.5 = 0.707, so the ray outside meets the face at i = 45°.",
+       draw(g){ const o=out(Nn), di=[o[0],-o[1]]; tRay(g,tAdd([xL,Y],di,-240),[xL,Y]); tText(g,"45°",xL-70,Y-28,"#ffcc4d",14); }},
+      {say:"The second face is the mirror image of the first, so the ray leaves at 45° too.",
+       draw(g){ const o=out(Nn); tRay(g,[xR,Y],tAdd([xR,Y],o,240)); tText(g,"45°",xR+46,Y-28,"#ffcc4d",14); }},
+      {say:"Extend the ray in and the ray out. Each face bends the light by i − r = 15°, so the total turn is δ = 2i − A = 90° − 60° = 30°.",
+       draw(g){ const o=out(Nn), di=[o[0],-o[1]], X=[AP[0],Y-(AP[0]-xL)*Math.tan(Math.atan2(-di[1],di[0]))];
+         tLine(g,[[xL,Y],tAdd(X,di,200)],"#e3e7ec",1.3,[6,5]); const m=tArc(g,X,90,tAng(di),tAng(o),"#ffcc4d");
+         tText(g,"δ = "+dmin(Nn).toFixed(0)+"°",620,110,"#ffcc4d",17); }}
+    ],
+    tryIt:{q:"Same 60° prism, but now n = √3 ≈ 1.73. Click the minimum deviation.",
+      answer:()=>dmin(Math.sqrt(3)), why:"r is still 30°. sin i = √3 × 0.5 = 0.866, so i = 60° and δ = 2 × 60° − 60° = 60°.",
+      opts:[30,45,60].map((v,i)=>({label:v+"°",v,x:640+i*64,y:150})),
+      draw(g){ g.fillStyle="rgba(79,209,181,.10)";g.beginPath();g.moveTo(...AP);g.lineTo(AP[0]+half,YB);g.lineTo(AP[0]-half,YB);g.closePath();g.fill();g.strokeStyle="#4fd1b5";g.lineWidth=2;g.stroke();
+        tRay(g,[xL,Y],[xR,Y]); tText(g,"n = √3",AP[0]-24,YB-16,"#9aa5b1",14); tText(g,"δ = ?",660,130,"#ffcc4d",16); }}
+  };
+})();
+
+/* ---- 4. image of the first lens is the object of the second ---- */
+(function(){
+  const PX=6, AX=170, F=10, SEP=50, x1=230, x2=x1+SEP*PX;
+  const img=(u,f)=>1/(1/f+1/u);
+  const chain=U=>{ const v1=img(-U,F), u2=v1-SEP, v2=img(u2,F); return {v1,u2,v2,m1:v1/(-U),m2:v2/u2}; };
+  const C=chain(15), H=5;
+  function rays(g,xo,ho,xL,col){ const u=(xo-xL)/PX, v=img(u,F), xi=xL+v*PX, hi=ho*v/u; const Y=h=>AX-h*PX;
+    tRay(g,[xo,Y(ho)],[xL,Y(ho)],col); tRay(g,[xL,Y(ho)],[xi,Y(hi)],col); tRay(g,[xo,Y(ho)],[xi,Y(hi)],col); return [xi,hi]; }
+  TUTS.twolens={title:"Two lenses: the first image is the second object",
+    value:()=>chain(15).v2, expect:20,
+    steps:[
+      {say:"Two convex lenses, each of focal length 10 cm, are 50 cm apart. An object stands 15 cm in front of the first lens.",
+       draw(g,T){ tLine(g,[[30,AX],[880,AX]],"#363d47",1); g.save(); g.globalAlpha*=1-0.75*T.P(2); tLens(g,x1,AX,120); tText(g,"L1",x1-8,AX-130,"#4fd1b5",14); g.restore();
+         tLens(g,x2,AX,120); tText(g,"L2",x2-8,AX-130,"#4fd1b5",14); g.save(); g.globalAlpha*=1-0.7*T.P(2); tArrow(g,x1-15*PX,AX,H*PX,"#f2f2f2"); g.restore(); tText(g,"50 cm",(x1+x2)/2-20,AX+140,"#9aa5b1",14); }},
+      {say:"Cover L2 and use L1 alone. 1/v = 1/10 − 1/15 gives v = 30 cm: a real image I1, upside down and twice as tall.",
+       draw(g,T){ g.save(); g.globalAlpha*=1-0.7*T.P(2); rays(g,x1-15*PX,H,x1,"#ffcc4d"); g.restore(); tArrow(g,x1+C.v1*PX,AX,H*C.m1*PX,"#4fd1b5"); tText(g,"I1",x1+C.v1*PX+8,AX+40,"#4fd1b5",14); }},
+      {say:"Now forget L1. As far as L2 is concerned, light simply comes from I1, which sits 50 − 30 = 20 cm in front of it. I1 is the new object.",
+       draw(g){ tLine(g,[[x1+C.v1*PX,AX+80],[x2,AX+80]],"#e3e7ec",1.2); tText(g,"u = −20 cm",x1+C.v1*PX+28,AX+100,"#e3e7ec",14); }},
+      {say:"L2 on its own: 1/v = 1/10 − 1/20 gives v = 20 cm. The final image I2 is 20 cm beyond L2.",
+       draw(g){ const [xi,hi]=rays(g,x1+C.v1*PX,H*C.m1,x2,"#ffcc4d"); tArrow(g,xi,AX,hi*PX,"#7bd88f"); tText(g,"I2",xi+8,AX-hi*PX-6,"#7bd88f",14); }},
+      {say:"Size: L1 gives ×(−2), L2 gives ×(−1). Multiply: m = (−2)(−1) = +2. I2 is upright and twice the size of the object.",
+       draw(g){ tText(g,"v2 = +"+C.v2.toFixed(0)+" cm,   m = m1 × m2 = +"+(C.m1*C.m2).toFixed(0),560,305,"#7bd88f",16); }}
+    ],
+    tryIt:{q:"Same two lenses, but the object is now 30 cm in front of L1. Click how far beyond L2 the final image forms.",
+      answer:()=>chain(30).v2, why:"L1: 1/v = 1/10 − 1/30, v = 15 cm. That image is 50 − 15 = 35 cm before L2. L2: 1/v = 1/10 − 1/35, v = 14 cm.",
+      opts:[10,14,20].map((v,i)=>({label:v+" cm",v,x:x2+40+i*80,y:AX+40})),
+      draw(g){ tLine(g,[[20,AX],[880,AX]],"#363d47",1); tLens(g,x1,AX,120); tLens(g,x2,AX,120); tText(g,"L1",x1-8,AX-130,"#4fd1b5",14); tText(g,"L2",x2-8,AX-130,"#4fd1b5",14);
+        tArrow(g,x1-30*PX,AX,H*PX,"#f2f2f2"); tText(g,"30 cm",x1-110,AX+22,"#9aa5b1",14);
+        tText(g,"final image = ?",x2+40,AX+30,"#ffcc4d",15); }}
+  };
+})();
+
+/* ---- 5. silvered lens ---- */
+(function(){
+  const n=1.5, R=20, PL=(n-1)*(1/R+1/R), PM=2/R, CX=210, CY=165;
+  const fEq=(pl,pm)=>1/(2*pl+pm);
+  function lensShape(g,silverRight,flatRight){ g.fillStyle="rgba(79,209,181,.12)";g.strokeStyle="#4fd1b5";g.lineWidth=2;g.beginPath();
+    g.moveTo(CX,CY-120);g.quadraticCurveTo(CX-60,CY,CX,CY+120); if(flatRight){g.lineTo(CX,CY-120);} else g.quadraticCurveTo(CX+60,CY,CX,CY-120); g.closePath();g.fill();g.stroke();
+    if(silverRight){ g.strokeStyle="#c9d2dc";g.lineWidth=5;g.beginPath(); if(flatRight){g.moveTo(CX+2,CY-120);g.lineTo(CX+2,CY+120);} else {g.moveTo(CX+2,CY+120);g.quadraticCurveTo(CX+63,CY,CX+2,CY-120);} g.stroke(); } }
+  TUTS.silver={title:"Silvered lens = lens + mirror + lens",
+    value:()=>fEq(PL,PM), expect:5,
+    steps:[
+      {say:"An equiconvex lens (n = 1.5, both radii 20 cm) has its right face silvered. Light can only come back out the way it went in.",
+       draw(g){ lensShape(g,true,false); tText(g,"silvered",CX+40,CY-110,"#c9d2dc",14); }},
+      {say:"Trip 1: the light passes through the glass like an ordinary lens. Lens maker: 1/f = 0.5 × (1/20 + 1/20) = 1/20, so its power is 1/20 per cm.",
+       draw(g){ tRay(g,[20,CY-60],[CX-22,CY-60]); tRay(g,[CX-22,CY-60],[CX+24,CY-50]); tText(g,"1",CX-60,CY-70,"#ffcc4d",15); }},
+      {say:"Trip 2: it meets the silvered curved face. Seen from inside, that is a concave mirror of radius 20 cm: f = 10 cm, power 1/10 per cm.",
+       draw(g){ tText(g,"2",CX+40,CY-40,"#ffcc4d",15); }},
+      {say:"Trip 3: it goes back through the same lens again: another 1/20 per cm.",
+       draw(g){ tRay(g,[CX+24,CY-50],[CX-22,CY+10]); tRay(g,[CX-22,CY+10],[30,CY+80]); tText(g,"3",CX-70,CY+40,"#ffcc4d",15); }},
+      {say:"Unfold the path: the light meets lens, mirror, lens in a row, all bending it the same way.",
+       draw(g){ const y=CY; tLine(g,[[400,y],[860,y]],"#ffcc4d",2); [470,770].forEach(x=>tLens(g,x,y,70)); g.strokeStyle="#c9d2dc";g.lineWidth=4;g.beginPath();g.moveTo(610,y-70);g.quadraticCurveTo(640,y,610,y+70);g.stroke();
+         tText(g,"lens",470,y-90,"#4fd1b5",14,"center");tText(g,"mirror",620,y-90,"#c9d2dc",14,"center");tText(g,"lens",770,y-90,"#4fd1b5",14,"center");
+         tText(g,"1/20",470,y+100,"#e3e7ec",15,"center");tText(g,"1/10",620,y+100,"#e3e7ec",15,"center");tText(g,"1/20",770,y+100,"#e3e7ec",15,"center"); }},
+      {say:"Powers in a row simply add: P = 1/20 + 1/10 + 1/20 = 1/5 per cm. The silvered lens behaves like a concave mirror of focal length 5 cm.",
+       draw(g){ tText(g,"P = 1/20 + 1/10 + 1/20 = 1/5   →   f = "+fEq(PL,PM).toFixed(0)+" cm",620,305,"#7bd88f",17,"center"); }}
+    ],
+    tryIt:{q:"A plano-convex lens (n = 1.5, curved radius 20 cm) is silvered on its flat face. Click its focal length as a mirror.",
+      answer:()=>fEq((n-1)/R,0), why:"Lens: 1/f = 0.5 × 1/20 = 1/40. A flat mirror adds nothing. P = 1/40 + 0 + 1/40 = 1/20, so f = 20 cm.",
+      opts:[10,20,40].map((v,i)=>({label:v+" cm",v,x:520+i*90,y:150})),
+      draw(g){ g.save(); g.translate(0,0); g.fillStyle="rgba(79,209,181,.12)";g.strokeStyle="#4fd1b5";g.lineWidth=2;g.beginPath();g.moveTo(CX+20,CY-120);g.quadraticCurveTo(CX-60,CY,CX+20,CY+120);g.closePath();g.fill();g.stroke();
+        g.strokeStyle="#c9d2dc";g.lineWidth=5;g.beginPath();g.moveTo(CX+22,CY-120);g.lineTo(CX+22,CY+120);g.stroke(); g.restore(); tText(g,"silvered flat face",CX+36,CY-100,"#c9d2dc",14); tText(g,"f = ?",560,130,"#ffcc4d",16); }}
+  };
+})();
+
+function buildTutorials(){ document.querySelectorAll(".tut[data-tut]").forEach(h=>{ const id=h.dataset.tut; if(TUTS[id]) TUT[id]=new Tutorial(h,TUTS[id]); }); }
+
+/* ================= self-test ================= */
+window.__selfTest=function(){
+  testing=true; const res={numeric:0,bench:0,passed:0,failed:[]};
+  document.querySelectorAll(".prob[data-ans]").forEach(p=>{ res.numeric++; const a=parseFloat(p.dataset.ans), t=parseFloat(p.dataset.tol);
+    const wrong=a+Math.max(5*t,0.3*Math.abs(a)+1);
+    if(checkNum(p,a)&&!checkNum(p,wrong)) res.passed++; else res.failed.push("numeric "+p.dataset.id); });
+  for(const [id,T] of Object.entries(TASKS)){ res.bench++; const b=B[T.b];
+    T.setup(b); const s0=T.check(b)[0];
+    T.solve(b); const s1=T.check(b);
+    T.bad(b); const s2=T.check(b)[0];
+    if(s1[0]&&!s2&&!s0) res.passed++; else res.failed.push(`bench ${id}: start=${s0} solved=${s1[0]} (${s1[1]}) bad=${s2}`);
+    b.syncAll(); b.draw(); }
+  res.tutorial=0;
+  for(const [id,T] of Object.entries(TUT)){ res.tutorial++; T.mode="build"; T.go(T.last,true);
+    const v=T.s.value(), okV=T.k===T.last&&Math.abs(v-T.s.expect)<0.01;
+    const right=T.s.tryIt.opts.map((o,i)=>T.isRight(i)), okT=right.filter(Boolean).length===1&&Math.abs(T.s.tryIt.answer()-T.s.tryIt.opts[right.indexOf(true)].v)<0.05;
+    if(okV&&okT) res.passed++; else res.failed.push(`tutorial ${id}: final=${v} expect=${T.s.expect} try=${okT}`); T.go(0,true); }
+  res.total=res.numeric+res.bench+res.tutorial; res.ok=res.failed.length===0; testing=false; return res;
+};
+
+/* ================= start ================= */
+window.addEventListener("DOMContentLoaded",()=>{
+  // show a section briefly so canvases get real sizes
+  buildBenches(); buildTutorials(); initProblems(); buildPagers(); initHotspots();
+  document.getElementById("startBtn").onclick=()=>show(0);
+  const m=location.hash.match(/t=(\d)/);
+  if(location.hash.includes("selftest")){ const r=window.__selfTest(); document.querySelectorAll("section.topic").forEach(s=>s.classList.remove("on"));
+    document.getElementById("stsec").classList.add("on"); document.getElementById("stout").textContent=JSON.stringify(r,null,1); }
+  else show(m?+m[1]:(ST.topic??-1));
+  window.addEventListener("resize",()=>{Object.values(B).forEach(b=>b.draw());Object.values(TUT).forEach(t=>t.draw());});
+  const kx=()=>{ if(window.renderMathInElement) renderMathInElement(document.body,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false}); else setTimeout(kx,100); };
+  kx();
+});
+</script>
+</body>
+</html>
